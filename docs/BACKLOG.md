@@ -135,17 +135,37 @@ and #12):
 | One eject-result type across SSDs and cards | #12 | #9 | #12 unifies `release()` and proved byte-identical output over 44 renders. #9's example dedupe is salvaged separately |
 | `phase4::canonical`: dead, test-only, written for a run-log resume that was never built | dev lead | — | Deleted under *A config item that is never used MUST NOT exist* |
 
-**How it lands:** one integration branch with every taken commit cherry-picked, authorship kept,
-and the full gate run locally. Then one PR, and a rebase merge so each commit survives
-separately. Owner-bypass merging was refused by the permission classifier, and the ruleset's
-up-to-date rule would otherwise mean a serial CI wait per PR. **Eject code changed in #4 and #12
-without touching hardware**, so a real `offload` run MUST exercise eject before the next trip;
-a dry run does not eject.
+**Fable added more, all taken:** **#16 Fix: `--gpx` was parsed and never read**, though CONOPS
+and pre-flight's own refusal tell the operator to use it; #17 a `SourceRole` enum; #18 needless
+work (its manifest struct-update was kept over #8's `mem::replace`); #19 `Bar` modes by type;
+#20 a shared `Volume` test fixture.
 
-**Opus also reported, unchanged:** an alignment assumption in `eject::devnode_for_disk`'s SAFETY
-note (a `Vec<u8>` is only guaranteed 1-aligned), stale comments in two eject examples,
-`pipeline::cr3_files` silently skipping unreadable folders, and a test comment in `phase5.rs`
-naming a past place and date.
+**Landed as PR #21, `integrate/modernization-round-1`:** 15 PRs cherry-picked, with conflicts
+resolved by hand in `eject.rs`, `manifest.rs`, `preflight.rs` and `tests/phase3.rs`, plus four
+dev-lead commits. The repository allows only squash merges, so it lands as one commit whose
+message carries all 19. Gate: 197 tests. #19's live bars were checked with `progress-demo` built
+from `main` and from the branch: the same final frame at a real terminal, and `cmp`-identical
+plain-lines output. **Eject changed in #4 and #12 without touching hardware**, so a real
+`offload` run MUST exercise eject before the next trip; a dry run does not eject.
+
+**Reported by the reviewers and not changed, for a future round:**
+
+- **Decision 23's clock heuristic likely cannot fire on a normal day** (Fable). It needs every
+  miss within 60 s of each other, which is the spread of capture times, so a real two-hour clock
+  error over a full day returns nothing. **A design question, not a refactor.**
+- **`--gpx` takes a directory only.** A single `.gpx` file is refused, unlike `offload geotag`.
+- An alignment assumption in `eject::devnode_for_disk`'s SAFETY note: a `Vec<u8>` is only
+  guaranteed 1-aligned. Formally unsound, harmless on the Windows heap. The fix is an aligned
+  buffer, which needs a hardware check.
+- `preflight::phase1` can under-count N, because it drops a file whose metadata fails.
+  `pipeline::cr3_files` silently skips unreadable folders.
+- `winio::TEMP_PREFIX` documents a pre-flight orphan sweep that does not exist.
+- Dead public items: `verify::Report::unrecorded`, `preflight::Rig::unidentified`,
+  `Bar::restart` (examples only) and `runlog::read` (tests only).
+- Stale comments in `examples/card-veto-watch.rs` and `examples/eject-one.rs`.
+- **The `2022-09-27` fixture date appears in about 40 places in code and docs.** It is past and
+  four years old, but it is a date in a public repository. Scrubbing it is Terry's call, not
+  this round's.
 
 ## Lightroom Classic 16.0 shipped: run the XMP checks before importing — CLOSED 2026-11-28, BOTH PASS
 
