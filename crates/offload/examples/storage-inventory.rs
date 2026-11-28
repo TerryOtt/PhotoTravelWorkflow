@@ -15,8 +15,7 @@
 //! Those are exactly the assertions decisions 6 and 7 will make; this shows the inputs
 //! they will make them from. `offload --dry-run` subsumes this once pre-flight exists.
 
-use std::path::Path;
-
+use offload::cards;
 use offload::storage::{self, Volume, device_of};
 
 fn main() {
@@ -107,5 +106,5 @@ fn has_dcim(volume: &Volume) -> bool {
     volume
         .mount_points
         .iter()
-        .any(|mount| Path::new(mount).join("DCIM").is_dir())
+        .any(|mount| cards::has_dcim(mount))
 }
