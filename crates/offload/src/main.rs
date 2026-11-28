@@ -186,6 +186,22 @@ fn dispatch(cli: &Cli) -> Result<ExitCode> {
     }
 }
 
+/// The rig for this run: the config file, with `--gpx` standing in for its `gpx_dir`.
+///
+/// One function for the nightly command and for `--dry-run`, so a rehearsal cannot look for
+/// tracks somewhere the real run will not.
+fn rig_config(args: &Offload) -> Result<config::Config> {
+    config::load().map(|config| with_gpx_override(config, args))
+}
+
+/// `--gpx <PATH>` replaces the configured track directory, for this run only.
+fn with_gpx_override(mut config: config::Config, args: &Offload) -> config::Config {
+    if let Some(directory) = &args.gpx {
+        config.gpx_dir.clone_from(directory);
+    }
+    config
+}
+
 /// The nightly command, end to end: pre-flight, phase 3, corroboration, geotag, eject.
 ///
 /// **LANDED is announced the moment it happens, in the middle of this function**, because it
@@ -193,7 +209,7 @@ fn dispatch(cli: &Cli) -> Result<ExitCode> {
 /// though, is printed once at the very end — phases 4 and 5 still write to the archives, and
 /// eject cannot be attempted until they are done.
 fn offload(args: &Offload) -> Result<ExitCode> {
-    let config = config::load()?;
+    let config = rig_config(args)?;
 
     // **Created before pre-flight, not after, because pre-flight is the first thing that
     // makes the operator wait.** Walking both cards takes two to four seconds with nothing on
@@ -1540,7 +1556,7 @@ fn landed(outcome: &pipeline::Outcome, elapsed: Duration) {
 
 /// Plan the entire run and write nothing (decision 8).
 fn dry_run(offload: &Offload) -> Result<ExitCode> {
-    let config = config::load()?;
+    let config = rig_config(offload)?;
 
     let plan = preflight::run(
         &config,
@@ -2601,6 +2617,37 @@ mod tests {
         // a mistyped path.
         let empty = tempfile::tempdir().expect("an empty directory");
         assert!(expand_tracks(&[empty.path().to_path_buf()]).is_err());
+    }
+
+    /// **`--gpx` was parsed and never read.** Pre-flight's own refusal says to *point --gpx
+    /// somewhere else*, and doing so changed nothing: the run kept looking in the config's
+    /// `gpx_dir`, and either refused again or tagged against whatever tracks were sitting there.
+    #[test]
+    fn gpx_overrides_the_configured_track_directory_for_this_run() {
+        let configured = || -> config::Config {
+            serde_json::from_str(
+                r#"{
+                  "destinations": [{ "label": "laptop", "path": "C:\\Travel\\Images" }],
+                  "gpx_dir": "C:\\Travel\\GPX"
+                }"#,
+            )
+            .expect("a valid config")
+        };
+        let parsed = |line: &[&str]| Cli::try_parse_from(line).expect("a valid command line");
+
+        let pointed = parsed(&["offload", "--gpx", r"D:\Tonight"]);
+        assert_eq!(
+            with_gpx_override(configured(), &pointed.offload).gpx_dir,
+            Path::new(r"D:\Tonight"),
+            "--gpx must replace the directory pre-flight looks in"
+        );
+
+        let bare = parsed(&["offload"]);
+        assert_eq!(
+            with_gpx_override(configured(), &bare.offload).gpx_dir,
+            Path::new(r"C:\Travel\GPX"),
+            "without --gpx the config stands"
+        );
     }
 
     /// **A mismatch line MUST name both sides**, and that is what a tidy-up would drop.
