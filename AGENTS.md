@@ -269,6 +269,12 @@ kit and the routines, left to right in trip order: *Pre-trip: to do / done*, *Ho
   something is still in a bag, or still in a hotel.
 - **localswim requires a path from every lane to the completed lane**, so *Retired* is that
   lane: gear leaving the kit, or a routine step dropped.
+- **One board for every trip, renamed and reset at the start of each trip's planning** (Terry,
+  2026-11-28). The gear cards describe the kit, not a trip, so they persist across trips. The
+  name follows `YYYY-MM: Country - State - Place`. The current name stays on the board, because
+  a trip's destination and dates MUST NOT enter this repository. **Reset:** the Bot moves every
+  checklist card from done back to to do. The gear cards should already be in *Home location*
+  from the last trip's unpacking, and one that is not is still in a bag.
 
 **A line starting `Board phototravel: Terry, ...` or `Board ptwprocess: Terry, ...` is his
 change to that board**, confirmed by the watcher against localswim's own activity log. Act on it
