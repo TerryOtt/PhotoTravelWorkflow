@@ -20,12 +20,13 @@ more than a current one you have not run against real cards.
 Most of trip hygiene can happen at any point before departure. **One item cannot, and it is
 a bright line rather than a judgment call:**
 
-*RFC 2119 keywords below, and the firmware row is the only **MUST NOT** in this document.
-That is the point of using them: it is not one strong warning among many, it is the single
-absolute in the whole routine.*
+*RFC 2119 keywords below. **There are two absolutes, and only two:** the trip's call MUST be
+announced before packing, and firmware MUST NOT be flashed after T-30. Everything else is a
+default.*
 
 | When | What |
 |---|---|
+| **First, before anything is packed. MUST be announced** | **The trip's call: R5 *bucket list* or *nice to have*** — see below |
 | **T-30 days and earlier. You MUST NOT flash firmware after T-30** | **Device firmware:** hub, enclosure, card readers, **and the camera body** |
 | Any time — **and the later the better** | **The camera clock: set to UTC, then *verified* by taking a frame.** Not frozen; see below |
 | Any time before you leave | Dependencies, toolchain, MSVC Build Tools, workflow action pins |
@@ -35,6 +36,20 @@ absolute in the whole routine.*
 
 The dry run is last on purpose and for the same reason throughout: it is the rehearsal, so
 anything changed after it is untested. **Change, then rehearse — never the reverse.**
+
+### The trip's call: bucket list or nice to have
+
+**Standing order, Terry, 2026-11-28: the call MUST be announced before anything is packed**,
+because it decides which bag every item rides in.
+
+| The call | When | The backpack |
+|---|---|---|
+| **Bucket list** | shots you would regret missing, such as the Canadian Rockies or Norwegian fjords | **PRVKE 31L, with ALL camera gear in the Pro cube** |
+| **Nice to have** | one stop looks much like the next, as on a Caribbean cruise | **Shimoda Urban Explore 25L with only the body and lens.** Everything else goes in the Matein bag, inside the checked TravelPro |
+
+**The PTW Process board carries it.** A *Pre-trip* card asks for the call, and each gear card
+lists a *Travel, bucket list* and a *Travel, nice to have* location, so packing is a lookup
+rather than a memory. **The locations themselves live only on that private board**, never here.
 
 ## Also before you leave
 
