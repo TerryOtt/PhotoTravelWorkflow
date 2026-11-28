@@ -96,13 +96,28 @@ the backlog instead of the report.
 > by title** — the same rule this file already applies to itself — and the sort becomes free to
 > fix. Left unsorted on 2026-08-07 with one `C:` among four `T:`, where the prefixes still scan.
 
-## Modernize `crates/offload` for current Rust: two reviewers, PRs — OPEN, TERRY'S MOVE (eject on hardware)
+## Modernize `crates/offload` for current Rust: two reviewers, PRs — CLOSED 2026-11-28
 
 > **Round 1 MERGED 2026-11-28 as #21, squash commit `7c21fa4`.** All 20 source PRs are closed,
-> each with a comment pointing to #21, and every review branch is deleted. **What remains is
-> Terry's:** a real `offload` run that exercises eject before the next trip, because #4 and #12
-> changed the eject path and a dry run does not eject. Close this item once that run reports
-> every device released.
+> each with a comment pointing to #21, and every review branch is deleted.
+>
+> **Eject verified on hardware the same day**, which closes the item. On the home four-SSD rig,
+> built from `dba3662`, the tool offloaded 329 frames copied onto both cards from the trip
+> archive and renamed in Canon style. Exit 0, `SAFE TO STORE`. LANDED in 57 s; SanDisk and WD
+> wrote 329 while Laptop and OWC skipped them by content. 329 matched, 329 tagged. **Every SSD
+> released on its first attempt, all three in 5 s.** The SD card released on attempt 1 and the
+> CFexpress on attempt 2 after one Windows veto, both within 9 s. `full-run-check.ps1` passed
+> every placement before the run: OWC `laptop-tb4`, SanDisk `hub-tb5`, WD `laptop-usb`.
+>
+> **Two other findings from that run:**
+>
+> - **The laptop drew about 7 W more than the Element 5's 90 W.** Windows reported AC and never
+>   "discharging", yet remaining capacity fell from 62,176 to 61,925 mWh over the roughly 2-minute
+>   run. Extrapolated to the largest recorded night (about 90 min), that is about 10 Wh, roughly
+>   12 % of the battery. Not a risk to a run. **A short sample, so a first reading only.**
+> - **Claude's run-log follower had been silent on every run**, because bash expanded `$_` inside
+>   its double-quoted filter. It is replaced by `scripts\follow-run.ps1`, proven under Monitor
+>   against a growing file. See `AGENTS.md`, *Watch the rig*.
 >
 > **How it merged, for next round.** Terry is the only collaborator, so the `main: require pull
 > request` ruleset's 1 approval, code-owner review and last-push approval can never be met by a

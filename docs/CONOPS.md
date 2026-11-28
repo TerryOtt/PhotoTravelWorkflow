@@ -244,7 +244,7 @@ numbers. Read it with the other eye, or in the morning.
 | **CFexpress reader** | an Element 5 TB5 port | measured not to contend with the SanDisk, which matters because the reader is the phase 3 *source* while a destination writes |
 | **SD card reader** | **any 10 Gbps USB port on the Element 5** — two USB-C and two USB-A on the front, one USB-A at the rear | it reads at ~222 MB/s, which is 1.8 Gbps against a 10 Gbps port. **Five-fold headroom: all five ports are equally golden** |
 | Monitor, if you want one | an Element 5 TB5 port | measured to cost the offload **0.7 %** — inside the noise |
-| **Laptop power** | **the Element 5's own Thunderbolt cable, on a LEFT laptop port** | the hub delivers **90 W upstream**, confirmed on AC with the 140 W charger unplugged (2026-11-28). The laptop has only two left ports, and they go to the hub and the OWC, so **the charger stays in the bag** |
+| **Laptop power** | **the Element 5's own Thunderbolt cable, on a LEFT laptop port** | the hub delivers **90 W upstream**, confirmed on AC with the 140 W charger unplugged (2026-11-28). The laptop has only two left ports, and they go to the hub and the OWC, so **the charger stays in the bag**. **90 W is slightly short under load:** on 2026-11-28's run the battery covered about 7 W, roughly 12 % over a 90-minute night. Not a risk |
 
 **Three of those rows are the ones to get right; the rest are forgiving.** The OWC must be on a
 *left* laptop port, the SanDisk wants a TB5 port, and the WD wants the laptop's right one. The

@@ -58,6 +58,17 @@ hearsay**: "the card is back in" and "the card enumerated" are different claims,
 project has a standing preference for the second (`REVIEWING.md` — *a diagnostic that cannot
 fail*).
 
+**Follow a run's own log with `scripts\follow-run.ps1`**, never with an inline filter:
+
+```
+Monitor  pwsh -NoProfile -File scripts/follow-run.ps1 -LogPath <log>
+```
+
+**Monitor runs its command through bash, which expands `$_` inside double quotes**, so an inline
+`pwsh -Command "... Where-Object { $_ -match ... }"` matches nothing and stays silent for the
+whole run. It did exactly that on a night of the last trip and on 2026-11-28, and only the rig watcher reported
+either run. The script was proven against a growing file under Monitor before it was trusted.
+
 ### Surface every event to Terry, not just to yourself
 
 **He asked for these to flow through to his screen (2026-08-05), and they should.** The raw
