@@ -733,9 +733,9 @@ struct Refusal {
 /// which disk number it is, and take the devnode of the one that matches.
 fn devnode_for_disk(disk_number: u32) -> Result<u32> {
     use windows::Win32::Devices::DeviceAndDriverInstallation::{
-        DIGCF_DEVICEINTERFACE, DIGCF_PRESENT, SP_DEVICE_INTERFACE_DATA, SP_DEVINFO_DATA,
-        SetupDiDestroyDeviceInfoList, SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW,
-        SetupDiGetDeviceInterfaceDetailW,
+        DIGCF_DEVICEINTERFACE, DIGCF_PRESENT, SP_DEVICE_INTERFACE_DATA,
+        SP_DEVICE_INTERFACE_DETAIL_DATA_W, SP_DEVINFO_DATA, SetupDiDestroyDeviceInfoList,
+        SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW, SetupDiGetDeviceInterfaceDetailW,
     };
     use windows::Win32::System::Ioctl::GUID_DEVINTERFACE_DISK;
 
@@ -793,15 +793,13 @@ fn devnode_for_disk(disk_number: u32) -> Result<u32> {
         }
 
         let mut buffer = vec![0u8; needed as usize];
-        let detail = buffer.as_mut_ptr().cast::<
-            windows::Win32::Devices::DeviceAndDriverInstallation::SP_DEVICE_INTERFACE_DETAIL_DATA_W,
-        >();
+        let detail = buffer
+            .as_mut_ptr()
+            .cast::<SP_DEVICE_INTERFACE_DETAIL_DATA_W>();
         // SAFETY: `buffer` is at least `needed` bytes and 4-aligned by `Vec<u8>`'s
         // allocation; `cbSize` is the header size the API expects, not the buffer size.
         unsafe {
-            (*detail).cbSize = size_u32::<
-                windows::Win32::Devices::DeviceAndDriverInstallation::SP_DEVICE_INTERFACE_DETAIL_DATA_W,
-            >();
+            (*detail).cbSize = size_u32::<SP_DEVICE_INTERFACE_DETAIL_DATA_W>();
         }
 
         let mut info = SP_DEVINFO_DATA {
@@ -826,7 +824,7 @@ fn devnode_for_disk(disk_number: u32) -> Result<u32> {
         }
 
         // SAFETY: `DevicePath` is a NUL-terminated wide string inside `buffer`.
-        let path = unsafe { widestring_at(std::ptr::addr_of!((*detail).DevicePath).cast()) };
+        let path = unsafe { widestring_at((&raw const (*detail).DevicePath).cast()) };
 
         if disk_number_of(Path::new(&path)).is_ok_and(|number| number == disk_number) {
             found = Some(info.DevInst);

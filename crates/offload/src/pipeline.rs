@@ -180,14 +180,10 @@ pub fn run(
         return Err(anyhow!("phase 3 needs at least one destination"));
     }
 
-    let mut senders: Vec<SyncSender<Arc<Photo>>> = Vec::with_capacity(destinations.len());
-    let mut receivers = Vec::with_capacity(destinations.len());
-
-    for _ in destinations {
-        let (sender, receiver) = sync_channel::<Arc<Photo>>(DEPTH);
-        senders.push(sender);
-        receivers.push(receiver);
-    }
+    let (senders, receivers): (Vec<_>, Vec<_>) = destinations
+        .iter()
+        .map(|_| sync_channel::<Arc<Photo>>(DEPTH))
+        .unzip();
 
     let total = sources.len();
 
@@ -568,7 +564,6 @@ pub fn cr3_files(root: &Path) -> Result<Vec<PathBuf>> {
         .map(|entry| entry.into_path())
         .filter(|path| {
             path.extension()
-                .and_then(|extension| extension.to_str())
                 .is_some_and(|extension| extension.eq_ignore_ascii_case("cr3"))
         })
         .collect();
