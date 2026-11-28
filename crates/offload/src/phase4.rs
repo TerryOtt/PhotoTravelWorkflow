@@ -38,7 +38,7 @@ use std::path::{Path, PathBuf};
 use crate::progress::Progress;
 use anyhow::{Context, Result, bail};
 
-use crate::hash::{Digest32, hex};
+use crate::hash::hex;
 use crate::pipeline::{Destination, Ingested};
 use crate::winio::unbuffered_sha256;
 
@@ -224,17 +224,6 @@ fn remove_everywhere(destinations: &[Destination], relative: &Path) -> Result<()
     }
 
     Ok(())
-}
-
-/// The canonical hash a frame is corroborated against, for callers assembling
-/// [`Ingested`] from a run log rather than from a live phase 3.
-pub fn canonical(sha256_hex: &str) -> Option<Digest32> {
-    let bytes = (0..sha256_hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(sha256_hex.get(i..i + 2)?, 16).ok())
-        .collect::<Option<Vec<u8>>>()?;
-
-    bytes.try_into().ok()
 }
 
 #[cfg(test)]
@@ -462,12 +451,5 @@ mod tests {
 
         report.mismatched = mismatches(47);
         assert!(report.suspect_card(), "47 is not a normal night");
-    }
-
-    #[test]
-    fn a_hex_digest_round_trips_through_canonical() {
-        let digest = sha256(b"abc");
-        assert_eq!(canonical(&hex(&digest)), Some(digest));
-        assert_eq!(canonical("not hex"), None);
     }
 }
