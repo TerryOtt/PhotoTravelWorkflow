@@ -150,16 +150,44 @@ struct Photo {
 /// prefers a mistake that cannot compile to one that surfaces in a manifest years later.
 #[derive(Debug, Clone, Copy)]
 pub struct Source<'a> {
-    /// `primary` when two cards were present, `sole` under `--allow-single-source`.
-    ///
     /// **Not a card type.** The tool cannot know a card is a CFexpress: decision 7 identifies
     /// cards by measurement precisely because serial, removability and bus type all fail, and
     /// a CFexpress in a bridge reader enumerates as USB.
-    pub role: &'a str,
+    pub role: SourceRole,
     /// The source volume's serial, `XXXX-XXXX`. Reassigned by every in-camera format, so it
     /// identifies the card *generation* that fed this run — which is what a run is a property
     /// of (decision 13).
     pub volume_serial: &'a str,
+}
+
+/// The part the source card played in the run.
+///
+/// An enum rather than a string, so the only two spellings that can reach a manifest are the
+/// two in [`SourceRole::recorded`], and the capitalized labels the screen uses cannot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceRole {
+    /// Two cards were present, and this one fed phase 3.
+    Primary,
+    /// The only card there was, under `--allow-single-source` (decision 7).
+    ///
+    /// Distinct from [`SourceRole::Primary`] because the record must not imply a second card
+    /// existed: `waived` corroboration and a sole source are the same night, and a reader years
+    /// later should be able to see that from either field.
+    Sole,
+}
+
+impl SourceRole {
+    /// The role **as recorded on disk**.
+    ///
+    /// The manifest and the run log carry this verbatim as `source_card`, which `verify` reads
+    /// years later — decision 28 makes changing either spelling a schema change. Lowercase, and
+    /// it stays lowercase however the screen chooses to render it.
+    pub fn recorded(self) -> &'static str {
+        match self {
+            Self::Primary => "primary",
+            Self::Sole => "sole",
+        }
+    }
 }
 
 /// Run phase 3.
@@ -500,7 +528,7 @@ fn verify(
             sha256: hex(&placed.sha256),
             bytes: placed.bytes,
             captured_utc: captured_utc.clone(),
-            source_card: source.role.to_owned(),
+            source_card: source.role.recorded().to_owned(),
             source_volume_serial: source.volume_serial.to_owned(),
             verified_utc: verified_utc.clone(),
         })?;
@@ -520,7 +548,7 @@ fn verify(
                     sha256: hex(&placed.sha256),
                     bytes: placed.bytes,
                     captured_utc,
-                    source_card: source.role.to_owned(),
+                    source_card: source.role.recorded().to_owned(),
                     source_volume_serial: source.volume_serial.to_owned(),
                     run_id: run_id.to_owned(),
                     verified_utc,
@@ -575,4 +603,17 @@ pub fn cr3_files(root: &Path) -> Result<Vec<PathBuf>> {
 
     found.sort();
     Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// **Both spellings are schema** (decision 28): they are already in manifests and run logs
+    /// on disks in the safe, so changing either one here is not a refactor.
+    #[test]
+    fn the_recorded_roles_are_the_spellings_already_on_disk() {
+        assert_eq!(SourceRole::Primary.recorded(), "primary");
+        assert_eq!(SourceRole::Sole.recorded(), "sole");
+    }
 }
