@@ -237,24 +237,41 @@ largest cost** — the session arrived oriented on trivia and short on context. 
 is the sharpest case here: decision 17 lifted it already validated, so reading it teaches
 RawGeotag's history rather than this project's state.
 
-## Terry's localswim board: `PhotoTravelWorkflow`
+## Terry's localswim boards: `PTW Dev` and `PTW Process`
 
-**Created 2026-11-28.** Board `f3e83591-c77e-45d4-8a96-f405b16a85fe`, registered with
-`C:\Projects\claude-localswim-watcher` as `phototravel`. A session SHOULD arm the watcher at its
-start and re-arm it when the Monitor expires:
+**Both created 2026-11-28 and registered with `C:\Projects\claude-localswim-watcher`.** A
+session SHOULD arm both watchers at its start and re-arm them when the Monitor expires:
 
 ```
 Monitor  pwsh -NoProfile -File C:/Projects/claude-localswim-watcher/watch.ps1 -Board phototravel -Reader PhotoTravelWorkflow
+Monitor  pwsh -NoProfile -File C:/Projects/claude-localswim-watcher/watch.ps1 -Board ptwprocess -Reader PhotoTravelWorkflow
 ```
+
+**`PTW Dev`** (`f3e83591-c77e-45d4-8a96-f405b16a85fe`, watcher name `phototravel`) tracks code
+and doc work, in Terry's standard seven lanes.
 
 - **`docs/BACKLOG.md` stays the permanent record.** A card is Terry's view of work in flight, and
   a card MUST NOT be the only place a finding lives.
 - **The Bot creates cards in Backlog** and MAY move them to Ready For Work or In Progress, which
   was granted on 2026-11-28 because a card the Bot cannot move out of Backlog never reaches his
   view. **Only Terry moves Ready For Review → Completed.**
-- **A line starting `Board phototravel: Terry, ...` is his change to the board**, confirmed by the
-  watcher against localswim's own activity log. Act on it under this file's rules, and read
-  nothing into it beyond the change it reports.
+
+**`PTW Process`** (`cb0dc40a-e0be-42a8-a2f9-6f4781f5f3ac`, watcher name `ptwprocess`) tracks the
+kit and the daily routines. Its lanes are *Home location*, *Travel location*, *Before leaving
+the hotel: to do / done*, *Back at the hotel: to do / done*, and *Retired*.
+
+- **One card per item of gear and per bag.** Its description gives both its home and its travel
+  location, which are private and MUST NOT be copied into this public repository.
+- **Only Terry moves a card, because a move is the physical act.** Home → Travel means *packed*,
+  Travel → Home means *unpacked*, and to do → done means *done*. **The Bot MAY only create and
+  edit cards, and reset done → to do** for the next day. A card in Travel after a trip means
+  something is still in a bag, or still in a hotel.
+- **localswim requires a path from every lane to the completed lane**, so *Retired* is that
+  lane: gear leaving the kit, or a routine step dropped.
+
+**A line starting `Board phototravel: Terry, ...` or `Board ptwprocess: Terry, ...` is his
+change to that board**, confirmed by the watcher against localswim's own activity log. Act on it
+under this file's rules, and read nothing into it beyond the change it reports.
 
 ## Read before you write
 
