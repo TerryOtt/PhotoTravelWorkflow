@@ -1352,12 +1352,12 @@ fn record_corroboration(
     outcome: &pipeline::Outcome,
     report: Option<&phase4::Report>,
 ) -> Result<()> {
-    let deleted: BTreeMap<&Path, &(PathBuf, String, String)> = report
+    let deleted: BTreeMap<&Path, &phase4::Mismatch> = report
         .map(|report| {
             report
                 .mismatched
                 .iter()
-                .map(|entry| (entry.0.as_path(), entry))
+                .map(|mismatch| (mismatch.destination_relative.as_path(), mismatch))
                 .collect()
         })
         .unwrap_or_default();
@@ -1388,9 +1388,9 @@ fn record_corroboration(
                     Some(_) => manifest::Corroborated::Mismatched,
                     None => default_verdict,
                 },
-                deletion: disputed.map(|(_, source, other)| manifest::Deletion {
-                    source_sha256: source.clone(),
-                    other_sha256: other.clone(),
+                deletion: disputed.map(|mismatch| manifest::Deletion {
+                    source_sha256: mismatch.source_sha256.clone(),
+                    other_sha256: mismatch.other_sha256.clone(),
                     reason: "the two cards disagreed, confirmed on a re-read of both".into(),
                     deleted_utc: deleted_utc.clone(),
                 }),
@@ -2422,12 +2422,17 @@ fn report_corroboration(report: Option<&phase4::Report>, heading_was_erased: boo
     }
     println!(" · {} mismatched{badge}", count(report.mismatched.len()));
 
-    for (name, source, other) in &report.mismatched {
+    for phase4::Mismatch {
+        destination_relative,
+        source_sha256,
+        other_sha256,
+    } in &report.mismatched
+    {
         println!(
             "            {} — deleted everywhere, quarantined\n                 Source {}\n                  Other {}",
-            name.display(),
-            &source[..16.min(source.len())],
-            &other[..16.min(other.len())]
+            destination_relative.display(),
+            &source_sha256[..16.min(source_sha256.len())],
+            &other_sha256[..16.min(other_sha256.len())]
         );
     }
 
