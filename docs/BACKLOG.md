@@ -109,6 +109,12 @@ RawGeotag); refactors only, with no behavior or output change; no new dependenci
 clever; the lint table's deliberate patterns stay; no hardware; nothing in a PR that places
 Terry; reviewers MUST NOT merge.
 
+**Widened the same hour, at Terry's word:** tech-debt reduction and "Rust-onic" design (his term
+for idiomatic Rust, by analogy with Pythonic) are in scope. That covers structural
+simplification, dead or duplicated code, better types, error-handling shape and API hygiene. A
+real bug MAY be fixed, but only in its own `Fix:` PR, with a test that fails before the fix and
+passes after. Output strings, `crates/geotag` and dependencies stay frozen.
+
 **On the `PhotoTravelWorkflow` board** (see `AGENTS.md`): #1 is the Opus reviewer, #2 the Fable
 reviewer and #3 the dev lead's merge pass, all In Progress.
 
