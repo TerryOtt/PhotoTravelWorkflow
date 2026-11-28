@@ -118,6 +118,35 @@ passes after. Output strings, `crates/geotag` and dependencies stay frozen.
 **On the `PhotoTravelWorkflow` board** (see `AGENTS.md`): #1 is the Opus reviewer, #2 the Fable
 reviewer and #3 the dev lead's merge pass, all In Progress.
 
+**Dev-lead decisions so far** (GitHub PR numbers; Opus is even-numbered and #15, Fable is odd
+and #12):
+
+| Topic | Taken | Closed | Why |
+|---|---|---|---|
+| Eject FFI: reuse `storage::disk_number`, bounded wide-string decode, named Win32 flags | #4 | — | Removes an `unsafe` walk that trusted a NUL terminator |
+| Borrow shapes, `mem::replace`, hoisted invariant, `find` | #8 | — | — |
+| **Fix:** camera-clock "median" read an unsorted list | #11 | — | Real bug, with a test that fails before the fix |
+| Integration-test helper | #15 | — | — |
+| **Fix:** `--no-eject` help carried `--force-xmp`'s sentence | #10 | #13 | Same fix twice. #10's test comment names the clap mechanism |
+| Verifying heading | #5 (`LazyLock`) | #6 | #5 removes the whole `Once` and `Mutex` scaffold, not just the `Once` |
+| std spellings: `OsStr::eq_ignore_ascii_case`, `&raw`, `unzip`, `total_cmp`, edition-2024 capture | #3 | — | Carries #6's `total_cmp`. Conflicts with #4 in `eject.rs`, resolved in #4's favor |
+| Doc comments back on their items | #2 | #1 | Same moves. #2 says correctly that eject covers cards too |
+| `phase4::Mismatch` struct, delete unused `Verdict` | #7 | #14 | #7's `destination_relative` matches `Ingested` |
+| One eject-result type across SSDs and cards | #12 | #9 | #12 unifies `release()` and proved byte-identical output over 44 renders. #9's example dedupe is salvaged separately |
+| `phase4::canonical`: dead, test-only, written for a run-log resume that was never built | dev lead | — | Deleted under *A config item that is never used MUST NOT exist* |
+
+**How it lands:** one integration branch with every taken commit cherry-picked, authorship kept,
+and the full gate run locally. Then one PR, and a rebase merge so each commit survives
+separately. Owner-bypass merging was refused by the permission classifier, and the ruleset's
+up-to-date rule would otherwise mean a serial CI wait per PR. **Eject code changed in #4 and #12
+without touching hardware**, so a real `offload` run MUST exercise eject before the next trip;
+a dry run does not eject.
+
+**Opus also reported, unchanged:** an alignment assumption in `eject::devnode_for_disk`'s SAFETY
+note (a `Vec<u8>` is only guaranteed 1-aligned), stale comments in two eject examples,
+`pipeline::cr3_files` silently skipping unreadable folders, and a test comment in `phase5.rs`
+naming a past place and date.
+
 ## Lightroom Classic 16.0 shipped: run the XMP checks before importing — CLOSED 2026-11-28, BOTH PASS
 
 **LrC 16.0 shipped in November 2026, with a new 16.0 SDK.** A major Classic release is the trigger
