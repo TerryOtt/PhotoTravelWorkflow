@@ -226,19 +226,6 @@ mod tests {
     use super::*;
     use crate::storage::Volume;
 
-    fn volume(guid: &str, mount: &str) -> Volume {
-        Volume {
-            guid_path: guid.to_string(),
-            mount_points: vec![PathBuf::from(mount)],
-            label: None,
-            filesystem: None,
-            volume_serial: 0,
-            removable: false,
-            total_bytes: 0,
-            free_bytes: 0,
-        }
-    }
-
     /// The correction's core: a card is found by `DCIM`, and `removable` is not
     /// consulted at all. Built on volumes that claim *not* to be removable, which is what
     /// one of the two real cards reports — so a rule that filtered on it would find
@@ -249,7 +236,7 @@ mod tests {
         let card = scratch.path().join("card");
         std::fs::create_dir_all(card.join("DCIM")).expect("a DCIM tree");
 
-        let volumes = vec![volume(r"\\?\Volume{card}\", &card.display().to_string())];
+        let volumes = vec![Volume::fixture(r"\\?\Volume{card}\", &card)];
         let found = find(&volumes, &[]);
 
         assert_eq!(found.len(), 1);
@@ -267,7 +254,7 @@ mod tests {
         let plain = scratch.path().join("plain");
         std::fs::create_dir_all(&plain).expect("a directory");
 
-        let mut volume = volume(r"\\?\Volume{plain}\", &plain.display().to_string());
+        let mut volume = Volume::fixture(r"\\?\Volume{plain}\", &plain);
         volume.removable = true;
 
         assert!(find(&[volume], &[]).is_empty());
@@ -283,7 +270,7 @@ mod tests {
         std::fs::create_dir_all(disk.join("DCIM")).expect("a stray DCIM");
 
         let guid = r"\\?\Volume{archive}\".to_string();
-        let volumes = vec![volume(&guid, &disk.display().to_string())];
+        let volumes = vec![Volume::fixture(&guid, &disk)];
 
         assert_eq!(
             find(&volumes, &[]).len(),

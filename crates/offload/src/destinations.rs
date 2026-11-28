@@ -269,19 +269,6 @@ fn locate(destination: &Destination, volumes: &[Volume]) -> Result<Resolved, Str
 mod tests {
     use super::*;
 
-    fn volume(guid: &str, mount: &str) -> Volume {
-        Volume {
-            guid_path: guid.to_string(),
-            mount_points: vec![PathBuf::from(mount)],
-            label: None,
-            filesystem: None,
-            volume_serial: 0,
-            removable: false,
-            total_bytes: 0,
-            free_bytes: 0,
-        }
-    }
-
     fn config(json: &str) -> Config {
         serde_json::from_str(json).expect("valid test config")
     }
@@ -339,7 +326,7 @@ mod tests {
             }"#,
         );
 
-        let survey = survey_against(&config, &[volume(r"\\?\Volume{other}\", r"Z:\")]);
+        let survey = survey_against(&config, &[Volume::fixture(r"\\?\Volume{other}\", r"Z:\")]);
 
         assert!(survey.found.is_empty());
         assert_eq!(survey.missing.len(), 1);
@@ -406,7 +393,7 @@ mod tests {
         Resolved {
             label: label.to_string(),
             root: PathBuf::from(r"Z:\Travel\Images"),
-            volume: volume(&format!(r"\\?\Volume{{{label}}}\"), r"Z:\"),
+            volume: Volume::fixture(&format!(r"\\?\Volume{{{label}}}\"), r"Z:\"),
             device: Some(Device {
                 disk_number,
                 serial: Some(format!("SERIAL-{disk_number}")),
