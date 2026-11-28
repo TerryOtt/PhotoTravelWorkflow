@@ -35,7 +35,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{SyncSender, sync_channel};
-use std::sync::{Arc, Mutex, Once};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::thread;
 
 use crate::progress::{self, Bar, Progress};
@@ -150,16 +150,44 @@ struct Photo {
 /// prefers a mistake that cannot compile to one that surfaces in a manifest years later.
 #[derive(Debug, Clone, Copy)]
 pub struct Source<'a> {
-    /// `primary` when two cards were present, `sole` under `--allow-single-source`.
-    ///
     /// **Not a card type.** The tool cannot know a card is a CFexpress: decision 7 identifies
     /// cards by measurement precisely because serial, removability and bus type all fail, and
     /// a CFexpress in a bridge reader enumerates as USB.
-    pub role: &'a str,
+    pub role: SourceRole,
     /// The source volume's serial, `XXXX-XXXX`. Reassigned by every in-camera format, so it
     /// identifies the card *generation* that fed this run — which is what a run is a property
     /// of (decision 13).
     pub volume_serial: &'a str,
+}
+
+/// The part the source card played in the run.
+///
+/// An enum rather than a string, so the only two spellings that can reach a manifest are the
+/// two in [`SourceRole::recorded`], and the capitalized labels the screen uses cannot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceRole {
+    /// Two cards were present, and this one fed phase 3.
+    Primary,
+    /// The only card there was, under `--allow-single-source` (decision 7).
+    ///
+    /// Distinct from [`SourceRole::Primary`] because the record must not imply a second card
+    /// existed: `waived` corroboration and a sole source are the same night, and a reader years
+    /// later should be able to see that from either field.
+    Sole,
+}
+
+impl SourceRole {
+    /// The role **as recorded on disk**.
+    ///
+    /// The manifest and the run log carry this verbatim as `source_card`, which `verify` reads
+    /// years later — decision 28 makes changing either spelling a schema change. Lowercase, and
+    /// it stays lowercase however the screen chooses to render it.
+    pub fn recorded(self) -> &'static str {
+        match self {
+            Self::Primary => "primary",
+            Self::Sole => "sole",
+        }
+    }
 }
 
 /// Run phase 3.
@@ -180,14 +208,10 @@ pub fn run(
         return Err(anyhow!("phase 3 needs at least one destination"));
     }
 
-    let mut senders: Vec<SyncSender<Arc<Photo>>> = Vec::with_capacity(destinations.len());
-    let mut receivers = Vec::with_capacity(destinations.len());
-
-    for _ in destinations {
-        let (sender, receiver) = sync_channel::<Arc<Photo>>(DEPTH);
-        senders.push(sender);
-        receivers.push(receiver);
-    }
+    let (senders, receivers): (Vec<_>, Vec<_>) = destinations
+        .iter()
+        .map(|_| sync_channel::<Arc<Photo>>(DEPTH))
+        .unzip();
 
     let total = sources.len();
 
@@ -217,25 +241,21 @@ pub fn run(
     // immediately, and its row simply fills while the rows above it sit at zero. That overlap
     // is the point — decision 14 names the slowest device as the report's most useful number,
     // and this shows it live.
-    let verifying = Once::new();
-    let verifying_section: Mutex<Option<progress::Section>> = Mutex::new(None);
-    let verify_slots: Mutex<Vec<Option<Bar>>> = Mutex::new(Vec::new());
-
-    let open_verifying = || {
-        verifying.call_once(|| {
-            let section = progress.section("Verifying", progress::PASS);
-            let bars: Vec<Option<Bar>> = destinations
-                .iter()
-                .map(|destination| {
-                    let bar = progress.bar(&destination.label, total, progress::PASS);
-                    bar.set_pass("verifying");
-                    Some(bar)
-                })
-                .collect();
-            *verify_slots.lock().expect("verify slots") = bars;
-            *verifying_section.lock().expect("verifying section") = Some(section);
-        });
-    };
+    //
+    // The heading is held, not used: dropping a `Section` removes it from the screen. The rows
+    // come first in the pair so that any left unclaimed are still dropped before it.
+    let verifying = LazyLock::new(|| {
+        let heading = progress.section("Verifying", progress::PASS);
+        let rows: Vec<Option<Bar>> = destinations
+            .iter()
+            .map(|destination| {
+                let bar = progress.bar(&destination.label, total, progress::PASS);
+                bar.set_pass("verifying");
+                Some(bar)
+            })
+            .collect();
+        (Mutex::new(rows), heading)
+    });
 
     thread::scope(|scope| {
         let workers: Vec<_> = destinations
@@ -244,8 +264,7 @@ pub fn run(
             .zip(write_bars)
             .enumerate()
             .map(|(index, ((destination, receiver), write_bar))| {
-                let open_verifying = &open_verifying;
-                let verify_slots = &verify_slots;
+                let verifying = &verifying;
                 scope.spawn(move || {
                     let mut landed = Vec::new();
 
@@ -263,8 +282,8 @@ pub fn run(
                     // the laptop's NVMe verifies while the slowest SSD is still writing.
                     // Introducing a barrier here to tidy the display would idle the fast
                     // drives and cost wall clock against the primary metric.
-                    open_verifying();
-                    let verify_bar = verify_slots
+                    let (verify_rows, _heading) = LazyLock::force(verifying);
+                    let verify_bar = verify_rows
                         .lock()
                         .expect("verify slots")
                         .get_mut(index)
@@ -500,7 +519,7 @@ fn verify(
             sha256: hex(&placed.sha256),
             bytes: placed.bytes,
             captured_utc: captured_utc.clone(),
-            source_card: source.role.to_owned(),
+            source_card: source.role.recorded().to_owned(),
             source_volume_serial: source.volume_serial.to_owned(),
             verified_utc: verified_utc.clone(),
         })?;
@@ -520,7 +539,7 @@ fn verify(
                     sha256: hex(&placed.sha256),
                     bytes: placed.bytes,
                     captured_utc,
-                    source_card: source.role.to_owned(),
+                    source_card: source.role.recorded().to_owned(),
                     source_volume_serial: source.volume_serial.to_owned(),
                     run_id: run_id.to_owned(),
                     verified_utc,
@@ -568,11 +587,23 @@ pub fn cr3_files(root: &Path) -> Result<Vec<PathBuf>> {
         .map(|entry| entry.into_path())
         .filter(|path| {
             path.extension()
-                .and_then(|extension| extension.to_str())
                 .is_some_and(|extension| extension.eq_ignore_ascii_case("cr3"))
         })
         .collect();
 
     found.sort();
     Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// **Both spellings are schema** (decision 28): they are already in manifests and run logs
+    /// on disks in the safe, so changing either one here is not a refactor.
+    #[test]
+    fn the_recorded_roles_are_the_spellings_already_on_disk() {
+        assert_eq!(SourceRole::Primary.recorded(), "primary");
+        assert_eq!(SourceRole::Sole.recorded(), "sole");
+    }
 }

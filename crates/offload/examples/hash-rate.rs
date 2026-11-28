@@ -18,6 +18,8 @@
 use std::fmt::Write as _;
 use std::time::Instant;
 
+use offload::human::count;
+
 /// The chunk phase 3 feeds the hasher from its in-memory buffer.
 const CHUNK_BYTES: usize = 8 * 1024 * 1024;
 
@@ -82,7 +84,7 @@ fn report(krate: &str, algorithm: &str, hash: impl FnOnce() -> Vec<u8>) {
 
     println!(
         "{krate:<8}  {algorithm:<18}  {:>7} MB/s  {}...",
-        separated(rate.round() as u64),
+        count(rate.round() as usize),
         hex_prefix(&digest)
     );
 }
@@ -100,23 +102,6 @@ fn pseudo_random_chunk() -> Vec<u8> {
             (state >> 24) as u8
         })
         .collect()
-}
-
-/// `2252` → `2,252`, per docs/WRITING.md rule 6, which covers program output.
-///
-/// Local to this example on purpose: RawGeotag's `count()` does this for the tool proper
-/// and arrives with the engine lift (decision 17). Delete this then rather than leaving
-/// two of them.
-fn separated(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, digit) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    out
 }
 
 fn hex_prefix(digest: &[u8]) -> String {

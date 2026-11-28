@@ -120,9 +120,6 @@ struct Offload {
     #[arg(long, value_name = "M", default_value_t = GapLimits::DEFAULT.max_meters)]
     max_gap_meters: f64,
 
-    /// Overwrite existing XMP on every destination, or on just the one named.
-    //
-    // A doc comment here would be printed by `--help`, so this note is an ordinary one.
     /// Leave the archive SSDs mounted when the run ends.
     #[arg(long)]
     no_eject: bool,
@@ -186,6 +183,22 @@ fn dispatch(cli: &Cli) -> Result<ExitCode> {
     }
 }
 
+/// The rig for this run: the config file, with `--gpx` standing in for its `gpx_dir`.
+///
+/// One function for the nightly command and for `--dry-run`, so a rehearsal cannot look for
+/// tracks somewhere the real run will not.
+fn rig_config(args: &Offload) -> Result<config::Config> {
+    config::load().map(|config| with_gpx_override(config, args))
+}
+
+/// `--gpx <PATH>` replaces the configured track directory, for this run only.
+fn with_gpx_override(mut config: config::Config, args: &Offload) -> config::Config {
+    if let Some(directory) = &args.gpx {
+        config.gpx_dir.clone_from(directory);
+    }
+    config
+}
+
 /// The nightly command, end to end: pre-flight, phase 3, corroboration, geotag, eject.
 ///
 /// **LANDED is announced the moment it happens, in the middle of this function**, because it
@@ -193,7 +206,7 @@ fn dispatch(cli: &Cli) -> Result<ExitCode> {
 /// though, is printed once at the very end — phases 4 and 5 still write to the archives, and
 /// eject cannot be attempted until they are done.
 fn offload(args: &Offload) -> Result<ExitCode> {
-    let config = config::load()?;
+    let config = rig_config(args)?;
 
     // **Created before pre-flight, not after, because pre-flight is the first thing that
     // makes the operator wait.** Walking both cards takes two to four seconds with nothing on
@@ -474,8 +487,12 @@ fn exit_code(
 /// premise measured rather than assumed — the two are unambiguous, near 65 ms against
 /// UHS-II's 240 ms. A declared single-source run cannot know which type survived, so it
 /// records the card rather than guessing at it.
-fn source_role(plan: &preflight::Preflight) -> &'static str {
-    if plan.cards.agreed { PRIMARY } else { SOLE }
+fn source_role(plan: &preflight::Preflight) -> pipeline::SourceRole {
+    if plan.cards.agreed {
+        pipeline::SourceRole::Primary
+    } else {
+        pipeline::SourceRole::Sole
+    }
 }
 
 /// One destination's eject result, kept with its label for the verdict.
@@ -489,27 +506,13 @@ struct Released {
 /// report uses for every *size*. Rates against a link stay decimal; see [`offload::human`].
 const GIB: f64 = (1u64 << 30) as f64;
 
-/// The card phase 3 read from, **as recorded on disk**.
+/// The roles, capitalized, **for the screen only**.
 ///
-/// The manifest and the run log carry this verbatim as `source_card`, which `verify` reads
-/// years later — decision 28 makes changing the spelling a schema change. Lowercase, and it
-/// stays lowercase however the screen chooses to render it.
-const PRIMARY: &str = "primary";
-
-/// The only card there was, under `--allow-single-source` (decision 7). Also on disk.
-///
-/// Distinct from [`PRIMARY`] because the record must not imply a second card existed:
-/// `waived` corroboration and a sole source are the same night, and a reader years later
-/// should be able to see that from either field.
-const SOLE: &str = "sole";
-
-/// The same roles, capitalized, **for the screen only**.
-///
-/// **The split is not cosmetic.** [`PRIMARY`] and [`SOLE`] are written into the manifest and
-/// the run log; these three are written to a terminal. Capitalizing the screen ones lines the
-/// cards up with the destination labels printed beside them; capitalizing the stored ones
-/// would be a schema change under decision 28, silently invalidating every archive written
-/// before it.
+/// **The split is not cosmetic.** [`pipeline::SourceRole::recorded`] is what is written into
+/// the manifest and the run log; these three are written to a terminal. Capitalizing the screen
+/// ones lines the cards up with the destination labels printed beside them; capitalizing the
+/// stored ones would be a schema change under decision 28, silently invalidating every archive
+/// written before it.
 ///
 /// **There is deliberately no stored counterpart to [`SECONDARY_LABEL`]**, and its absence is
 /// the tell: only the *source* card's role is ever recorded, and the second card is by
@@ -579,7 +582,20 @@ fn eject_phase(
         let running: Vec<_> = targets
             .iter()
             .map(|resolved| {
-                scope.spawn(move || release(resolved, deadline, cadence(args), PREPARE))
+                scope.spawn(move || {
+                    // A destination resolved by serial always has a device; if it somehow
+                    // does not, that is a refusal to report rather than a reason to fail.
+                    let device = resolved.device.as_ref().ok_or_else(|| {
+                        "the volume reports no physical device to power down".to_owned()
+                    });
+                    release(
+                        &resolved.label,
+                        &resolved.volume,
+                        device,
+                        deadline,
+                        cadence(args),
+                    )
+                })
             })
             .collect();
 
@@ -592,42 +608,43 @@ fn eject_phase(
     Some(released)
 }
 
-/// Eject one resolved destination, turning both failure paths into a reportable outcome.
+/// Eject one device — an archive SSD or a card — turning every failure path into a reportable
+/// [`Released`]. `device` is `Err`, carrying the reason, when there was no device to ask.
+///
+/// **The whole `Effort` is kept, not just its outcome.** Discarding `attempts` and `waited`
+/// is what made *how reliably does a held card recover* unanswerable on 2026-08-06: the one
+/// multi-minute release this project had seen — 11 m 17 s — carried no attempt count, so nobody
+/// could say whether that was sixteen asks or one lucky late one. Every run now contributes
+/// that data point for free, which is the only way a sample larger than one will ever exist.
 fn release(
-    resolved: &destinations::Resolved,
+    label: &str,
+    volume: &storage::Volume,
+    device: Result<&storage::Device, String>,
     deadline: Instant,
     cadence: eject::Cadence,
-    prepare: eject::Prepare,
 ) -> Released {
-    // A destination resolved by serial always has a device; if it somehow does not, that is
-    // a refusal to report rather than a reason to fail the run.
-    let effort = match resolved.device.as_ref() {
-        Some(device) => eject::eject(
-            &resolved.volume,
+    let held = |reason, attempts| eject::Effort {
+        outcome: eject::Outcome::Held { reason },
+        attempts,
+        waited: Duration::ZERO,
+    };
+
+    let effort = match device {
+        Ok(device) => eject::eject(
+            volume,
             device,
             deadline,
             cadence,
-            prepare,
-            watch_attempt(&resolved.label),
+            PREPARE,
+            watch_attempt(label),
         )
-        .unwrap_or_else(|error| eject::Effort {
-            outcome: eject::Outcome::Held {
-                reason: format!("{error:#}"),
-            },
-            attempts: 1,
-            waited: Duration::ZERO,
-        }),
-        None => eject::Effort {
-            outcome: eject::Outcome::Held {
-                reason: "the volume reports no physical device to power down".into(),
-            },
-            attempts: 0,
-            waited: Duration::ZERO,
-        },
+        .unwrap_or_else(|error| held(format!("{error:#}"), 1)),
+        // Zero attempts, because none was possible — see `Effort::attempts`.
+        Err(reason) => held(reason, 0),
     };
 
     Released {
-        label: resolved.label.clone(),
+        label: label.to_owned(),
         effort,
     }
 }
@@ -639,9 +656,16 @@ fn release(
 /// the report able to print a green verdict under a yellow badge, which is the exact class of
 /// contradiction Terry caught in `SAFE TO STORE` — and the kind that survives review because each
 /// half is individually correct.
-fn everything_released(released: Option<&[Released]>, cards: &[(String, eject::Effort)]) -> bool {
-    released.is_some_and(|ssds| ssds.iter().all(|r| r.effort.outcome.is_ejected()))
-        && cards.iter().all(|(_, e)| e.outcome.is_ejected())
+fn everything_released(released: Option<&[Released]>, cards: &[Released]) -> bool {
+    released.is_some_and(|ssds| ejected(ssds) == ssds.len()) && ejected(cards) == cards.len()
+}
+
+/// How many of these devices Windows powered down.
+fn ejected(devices: &[Released]) -> usize {
+    devices
+        .iter()
+        .filter(|r| r.effort.outcome.is_ejected())
+        .count()
 }
 
 /// The verdict's headline, worn as a badge in the same two colours as the rest of the report.
@@ -800,7 +824,7 @@ const PREPARE: eject::Prepare = eject::Prepare::FirstAttemptOnly;
 /// identical vetoes a minute apart is a wall of text that hides the interesting case, and a veto
 /// that changes shape mid-fight is the whole open question about what holds a card. That is how
 /// `PNP_VETO_TYPE(5)` was ever seen at all.
-fn watch_attempt(label: &str) -> impl FnMut(eject::Attempt<'_>) + '_ {
+fn watch_attempt(label: &str) -> impl FnMut(eject::Attempt<'_>) {
     let mut said: Option<String> = None;
 
     move |attempt| {
@@ -869,11 +893,7 @@ fn labels(released: &[Released], wanted: impl Fn(&eject::Outcome) -> bool) -> Ve
 /// A dismount releases nothing (decision 22), so the cards stayed in the tray — and the
 /// measured cost of the full sequence is smaller than that reasoning assumed: the Thunderbolt
 /// reader survives it untouched, and the USB one comes back on a replug.
-fn release_cards(
-    plan: &preflight::Preflight,
-    args: &Offload,
-    deadline: Instant,
-) -> Vec<(String, eject::Effort)> {
+fn release_cards(plan: &preflight::Preflight, args: &Offload, deadline: Instant) -> Vec<Released> {
     if args.no_eject {
         return Vec::new();
     }
@@ -907,7 +927,18 @@ fn release_cards(
         let running: Vec<_> = both
             .into_iter()
             .map(|(role, card)| {
-                scope.spawn(move || (role.to_string(), release_card(role, card, args, deadline)))
+                scope.spawn(move || {
+                    let device = storage::device_of(&card.volume);
+                    release(
+                        role,
+                        &card.volume,
+                        device.as_ref().map_err(|error| {
+                            format!("the card reports no device to release: {error:#}")
+                        }),
+                        deadline,
+                        cadence(args),
+                    )
+                })
             })
             .collect();
 
@@ -916,46 +947,6 @@ fn release_cards(
             .map(|handle| handle.join().expect("a card release thread panicked"))
             .collect()
     })
-}
-
-/// One card's release, turning every failure path into a reportable [`eject::Effort`].
-///
-/// **The whole `Effort` is kept, not just its outcome.** Discarding `attempts` and `waited`
-/// is what made *how reliably does a held card recover* unanswerable on 2026-08-06: the one
-/// multi-minute release this project had seen — 11 m 17 s — carried no attempt count, so nobody
-/// could say whether that was sixteen asks or one lucky late one. Every run now contributes
-/// that data point for free, which is the only way a sample larger than one will ever exist.
-fn release_card(
-    role: &str,
-    card: &cards::Card,
-    args: &Offload,
-    deadline: Instant,
-) -> eject::Effort {
-    match storage::device_of(&card.volume) {
-        Ok(device) => eject::eject(
-            &card.volume,
-            &device,
-            deadline,
-            cadence(args),
-            PREPARE,
-            watch_attempt(role),
-        )
-        .unwrap_or_else(|error| eject::Effort {
-            outcome: eject::Outcome::Held {
-                reason: format!("{error:#}"),
-            },
-            attempts: 1,
-            waited: Duration::ZERO,
-        }),
-        // Zero attempts, because none was possible — see `Effort::attempts`.
-        Err(error) => eject::Effort {
-            outcome: eject::Outcome::Held {
-                reason: format!("the card reports no device to release: {error:#}"),
-            },
-            attempts: 0,
-            waited: Duration::ZERO,
-        },
-    }
 }
 
 /// The archive SSDs' half of the eject stage, printed the moment all of them are resolved.
@@ -986,34 +977,18 @@ fn report_ssd_release(
         return Ok(());
     };
 
+    let down = ejected(ssds);
+
     if !ssds.is_empty() {
-        let down = ssds
-            .iter()
-            .filter(|r| r.effort.outcome.is_ejected())
-            .count();
         writeln!(out)?;
         writeln!(
             out,
-            "    {:<pad$}{}",
-            "Travel SSDs",
-            step_badge(down == ssds.len()),
-            pad = badge_pad(4)
+            "{}",
+            badged("Travel SSDs", SUBSECTION, down == ssds.len())
         )?;
     }
     for r in ssds {
-        // What it cost, but only when it cost anything — a device that powered down on the
-        // first ask should read as cleanly as it behaved. When Windows did make the run work
-        // for it, that is worth printing: decision 22 can only be tuned from real numbers, and
-        // these are the only ones a run produces.
-        let effort = if r.effort.attempts > 1 {
-            format!(
-                " after {} attempts over {}",
-                r.effort.attempts,
-                duration(r.effort.waited)
-            )
-        } else {
-            String::new()
-        };
+        let effort = effort_suffix(&r.effort);
 
         match &r.effort.outcome {
             // **"ready to disconnect", not "powered down".** The operator's phrasing, and it
@@ -1044,10 +1019,7 @@ fn report_ssd_release(
     // above it. **It prints here, before the cards are joined**, which is the whole change —
     // this is the number Terry is waiting on and it must not queue behind a card retry that
     // cannot affect it.
-    let down = ssds
-        .iter()
-        .filter(|r| r.effort.outcome.is_ejected())
-        .count();
+    //
     // **Indented as content of the `Travel SSDs` sub-heading, and no longer repeating its
     // name.** Terry, 2026-08-06: the summary *"falls within the Travel SSDs subsection"*, so it
     // sits at the same depth as the rows it closes rather than level with the heading — group
@@ -1090,7 +1062,7 @@ fn report_ssd_release(
 /// inferred from a large number.
 fn report_card_release(
     out: &mut impl Write,
-    cards: &[(String, eject::Effort)],
+    cards: &[Released],
     elapsed: Duration,
     budget_spent: bool,
 ) -> io::Result<()> {
@@ -1103,30 +1075,16 @@ fn report_card_release(
     // one needs a hand*, which is true, while the line beneath still says nothing was ever
     // written to it. A badge that could only ever be green would be the check-that-cannot-fail
     // `REVIEWING.md` warns about.
-    let released = cards.iter().filter(|(_, e)| e.outcome.is_ejected()).count();
+    let down = ejected(cards);
     writeln!(out)?;
-    writeln!(
-        out,
-        "    {:<pad$}{}",
-        "Cards",
-        step_badge(released == cards.len()),
-        pad = badge_pad(4)
-    )?;
-    for (label, effort) in cards {
+    writeln!(out, "{}", badged("Cards", SUBSECTION, down == cards.len()))?;
+    for Released { label, effort } in cards {
         // **The same effort suffix the SSD rows carry, and it is here to build a sample.**
         // A card that took sixteen asks over eleven minutes and one that got lucky on its
         // second look identical without it — which is exactly the question this project could
         // not answer about its only long release. Printed on the card rows for evidence
         // rather than for the operator, who has nothing to do with the number either way.
-        let asked = if effort.attempts > 1 {
-            format!(
-                " after {} attempts over {}",
-                effort.attempts,
-                duration(effort.waited)
-            )
-        } else {
-            String::new()
-        };
+        let asked = effort_suffix(effort);
 
         match &effort.outcome {
             // A card comes *out*; an SSD gets *unplugged*. Same event, different next action.
@@ -1154,7 +1112,7 @@ fn report_card_release(
     // origin with the SSD line above, so the larger of the two is the answer to "how long to
     // put all five to bed" — which Terry asked to keep, just not at the cost of the number
     // that matters.
-    let down = cards.iter().filter(|(_, e)| e.outcome.is_ejected()).count();
+    //
     // Indented under `Cards`, same as the SSD half — see the note there.
     writeln!(out)?;
     if down == cards.len() {
@@ -1164,11 +1122,7 @@ fn report_card_release(
             duration(elapsed)
         )?;
     } else {
-        let stuck: Vec<&str> = cards
-            .iter()
-            .filter(|(_, e)| !e.outcome.is_ejected())
-            .map(|(label, _)| label.as_str())
-            .collect();
+        let stuck = labels(cards, |o| !o.is_ejected());
 
         // **Declared rather than inferred from a large number.** Terry asked for the budget
         // case to say so: a reader who sees `90m 00s` should not have to work out whether that
@@ -1201,7 +1155,7 @@ fn report_card_release(
     // than the reader itself. Naming the consequence here is what turns a mystery at the next
     // offload into an expected chore — and pre-flight refuses anyway, so a forgotten replug
     // costs ten seconds rather than a night.
-    if cards.iter().any(|(_, e)| e.outcome.is_ejected()) {
+    if down > 0 {
         writeln!(out)?;
         writeln!(
             out,
@@ -1233,13 +1187,7 @@ fn report_unhook_gate(
     never_ran: bool,
 ) -> io::Result<()> {
     writeln!(out)?;
-    writeln!(
-        out,
-        "    {:<pad$}{}",
-        "Safe to Unhook",
-        step_badge(clean),
-        pad = badge_pad(4)
-    )?;
+    writeln!(out, "{}", badged("Safe to Unhook", SUBSECTION, clean))?;
 
     if never_ran {
         // **Says why, and MUST NOT say what the verdict says.** Decision 14 reserves the
@@ -1255,6 +1203,23 @@ fn report_unhook_gate(
     }
 
     Ok(())
+}
+
+/// What an eject cost, as a suffix for its row — empty when it cost nothing.
+///
+/// A device that powered down on the first ask should read as cleanly as it behaved. When
+/// Windows did make the run work for it, that is worth printing: decision 22 can only be tuned
+/// from real numbers, and these are the only ones a run produces.
+fn effort_suffix(effort: &eject::Effort) -> String {
+    if effort.attempts > 1 {
+        format!(
+            " after {} attempts over {}",
+            effort.attempts,
+            duration(effort.waited)
+        )
+    } else {
+        String::new()
+    }
 }
 
 /// The report's duration format, for **prose**: `5m 0s`, `15m 12s`.
@@ -1339,12 +1304,12 @@ fn record_corroboration(
     outcome: &pipeline::Outcome,
     report: Option<&phase4::Report>,
 ) -> Result<()> {
-    let deleted: BTreeMap<&Path, &(PathBuf, String, String)> = report
+    let deleted: BTreeMap<&Path, &phase4::Mismatch> = report
         .map(|report| {
             report
                 .mismatched
                 .iter()
-                .map(|entry| (entry.0.as_path(), entry))
+                .map(|mismatch| (mismatch.destination_relative.as_path(), mismatch))
                 .collect()
         })
         .unwrap_or_default();
@@ -1375,9 +1340,9 @@ fn record_corroboration(
                     Some(_) => manifest::Corroborated::Mismatched,
                     None => default_verdict,
                 },
-                deletion: disputed.map(|(_, source, other)| manifest::Deletion {
-                    source_sha256: source.clone(),
-                    other_sha256: other.clone(),
+                deletion: disputed.map(|mismatch| manifest::Deletion {
+                    source_sha256: mismatch.source_sha256.clone(),
+                    other_sha256: mismatch.other_sha256.clone(),
                     reason: "the two cards disagreed, confirmed on a re-read of both".into(),
                     deleted_utc: deleted_utc.clone(),
                 }),
@@ -1540,7 +1505,7 @@ fn landed(outcome: &pipeline::Outcome, elapsed: Duration) {
 
 /// Plan the entire run and write nothing (decision 8).
 fn dry_run(offload: &Offload) -> Result<ExitCode> {
-    let config = config::load()?;
+    let config = rig_config(offload)?;
 
     let plan = preflight::run(
         &config,
@@ -1857,11 +1822,6 @@ fn span(fast: f64, slow: f64) -> String {
     }
 }
 
-/// `offload verify <DEST>` — decision 20.
-///
-/// Reads nothing but the disk itself, so it works on a machine that has never seen this
-/// tool's configuration. That is the promise, and it is why this takes a path rather
-/// than a config label.
 /// `offload geotag <ROOT> <GPX...>` — decision 30's subcommand, and RawGeotag's whole job.
 ///
 /// **It re-reads the raws, and that is the one real difference from phase 5.** Decision 10 has
@@ -1996,7 +1956,7 @@ fn geotag_tree(
 fn raw_files(root: &Path) -> Result<Vec<(PathBuf, RawFormat)>> {
     let mut found: Vec<(PathBuf, RawFormat)> = walkdir::WalkDir::new(root)
         .into_iter()
-        .filter_map(std::result::Result::ok)
+        .filter_map(Result::ok)
         .filter(|entry| entry.file_type().is_file())
         .filter_map(|entry| {
             let path = entry.into_path();
@@ -2032,7 +1992,6 @@ fn expand_tracks(given: &[PathBuf]) -> Result<Vec<PathBuf>> {
                     .map(|entry| entry.path())
                     .filter(|path| {
                         path.extension()
-                            .and_then(|extension| extension.to_str())
                             .is_some_and(|extension| extension.eq_ignore_ascii_case("gpx"))
                     }),
             );
@@ -2049,6 +2008,11 @@ fn expand_tracks(given: &[PathBuf]) -> Result<Vec<PathBuf>> {
     Ok(tracks)
 }
 
+/// `offload verify <DEST>` — decision 20.
+///
+/// Reads nothing but the disk itself, so it works on a machine that has never seen this
+/// tool's configuration. That is the promise, and it is why this takes a path rather
+/// than a config label.
 fn verify_destination(root: &Path) -> Result<ExitCode> {
     let report = verify::destination(root)?;
 
@@ -2257,12 +2221,7 @@ fn report_passes(outcome: &pipeline::Outcome) {
     // rather than phases in their own right, and `progress.rs` sets that convention — two for a
     // phase, one for a pass — which the live bars already follow.
     println!();
-    println!(
-        "    {:<pad$}{}",
-        "Writing",
-        step_badge(written_through == all),
-        pad = badge_pad(4)
-    );
+    println!("{}", badged("Writing", SUBSECTION, written_through == all));
     println!(
         "        {} · {}/{}",
         titled(written_through),
@@ -2271,10 +2230,8 @@ fn report_passes(outcome: &pipeline::Outcome) {
     );
     println!();
     println!(
-        "    {:<pad$}{}",
-        "Verifying",
-        step_badge(verified_through == all),
-        pad = badge_pad(4)
+        "{}",
+        badged("Verifying", SUBSECTION, verified_through == all)
     );
     println!(
         "        {} · {}/{}",
@@ -2320,10 +2277,21 @@ fn step_badge(clean: bool) -> String {
 /// signal and belongs in a straight line.**
 const BADGE_COLUMN: usize = 19;
 
-/// The label width for a heading at `indent`, so its badge lands on [`BADGE_COLUMN`].
-fn badge_pad(indent: usize) -> usize {
-    BADGE_COLUMN.saturating_sub(indent)
+/// A heading at `indent` with its badge on [`BADGE_COLUMN`].
+///
+/// One function, so the indent a heading is printed at and the indent its padding is computed
+/// from cannot be two different numbers at a call site.
+fn badged(name: &str, indent: usize, clean: bool) -> String {
+    format!(
+        "{:indent$}{name:<pad$}{}",
+        "",
+        step_badge(clean),
+        pad = BADGE_COLUMN.saturating_sub(indent)
+    )
 }
+
+/// The indent of a heading under a phase: `Writing`, `Travel SSDs`, `Safe to Unhook`.
+const SUBSECTION: usize = offload::progress::PASS;
 
 /// A phase heading carrying its badge — and **the badge reaches a captured log too**.
 ///
@@ -2339,22 +2307,16 @@ fn badge_pad(indent: usize) -> usize {
 /// absent.**
 #[must_use]
 fn badged_heading(name: &str, indent: usize, erased: bool, clean: bool) -> String {
-    let badge = step_badge(clean);
     println!();
 
     if !erased {
-        return format!("   {badge}");
+        return format!("   {}", step_badge(clean));
     }
 
     if indent == offload::progress::PHASE {
         println!();
     }
-    println!(
-        "{:indent$}{:<pad$}{badge}",
-        "",
-        name,
-        pad = badge_pad(indent)
-    );
+    println!("{}", badged(name, indent, clean));
     String::new()
 }
 
@@ -2410,12 +2372,17 @@ fn report_corroboration(report: Option<&phase4::Report>, heading_was_erased: boo
     }
     println!(" · {} mismatched{badge}", count(report.mismatched.len()));
 
-    for (name, source, other) in &report.mismatched {
+    for phase4::Mismatch {
+        destination_relative,
+        source_sha256,
+        other_sha256,
+    } in &report.mismatched
+    {
         println!(
             "            {} — deleted everywhere, quarantined\n                 Source {}\n                  Other {}",
-            name.display(),
-            &source[..16.min(source.len())],
-            &other[..16.min(other.len())]
+            destination_relative.display(),
+            &source_sha256[..16.min(source_sha256.len())],
+            &other_sha256[..16.min(other_sha256.len())]
         );
     }
 
@@ -2514,6 +2481,25 @@ fn report_geotag(report: Option<&phase5::Report>, heading_was_erased: bool, dest
 mod tests {
     use super::*;
 
+    /// **clap joins consecutive `///` lines into one help paragraph**, even across an ordinary
+    /// `//` comment, so a stray doc line above an argument becomes part of its `--help`. That
+    /// is how `--no-eject` came to open with the deleted `--force-xmp`'s *"Overwrite existing
+    /// XMP"* sentence.
+    #[test]
+    fn no_eject_help_describes_only_no_eject() {
+        use clap::CommandFactory;
+
+        let command = Cli::command();
+        let help = command
+            .get_arguments()
+            .find(|argument| argument.get_id() == "no_eject")
+            .and_then(clap::Arg::get_help)
+            .expect("--no-eject has help text")
+            .to_string();
+
+        assert_eq!(help, "Leave the archive SSDs mounted when the run ends");
+    }
+
     /// **Every format the engine declares, and each paired with the one that reads it.**
     ///
     /// This nearly shipped CR3-only, which would have silently dropped NEF — a format `raw.rs`
@@ -2603,6 +2589,37 @@ mod tests {
         assert!(expand_tracks(&[empty.path().to_path_buf()]).is_err());
     }
 
+    /// **`--gpx` was parsed and never read.** Pre-flight's own refusal says to *point --gpx
+    /// somewhere else*, and doing so changed nothing: the run kept looking in the config's
+    /// `gpx_dir`, and either refused again or tagged against whatever tracks were sitting there.
+    #[test]
+    fn gpx_overrides_the_configured_track_directory_for_this_run() {
+        let configured = || -> config::Config {
+            serde_json::from_str(
+                r#"{
+                  "destinations": [{ "label": "laptop", "path": "C:\\Travel\\Images" }],
+                  "gpx_dir": "C:\\Travel\\GPX"
+                }"#,
+            )
+            .expect("a valid config")
+        };
+        let parsed = |line: &[&str]| Cli::try_parse_from(line).expect("a valid command line");
+
+        let pointed = parsed(&["offload", "--gpx", r"D:\Tonight"]);
+        assert_eq!(
+            with_gpx_override(configured(), &pointed.offload).gpx_dir,
+            Path::new(r"D:\Tonight"),
+            "--gpx must replace the directory pre-flight looks in"
+        );
+
+        let bare = parsed(&["offload"]);
+        assert_eq!(
+            with_gpx_override(configured(), &bare.offload).gpx_dir,
+            Path::new(r"C:\Travel\GPX"),
+            "without --gpx the config stands"
+        );
+    }
+
     /// **A mismatch line MUST name both sides**, and that is what a tidy-up would drop.
     ///
     /// Shortening this to *"does not match the config"* would leave Terry, at 11pm, to go and
@@ -2659,22 +2676,18 @@ mod tests {
     }
 
     /// 677 s is 11 m 17 s — the one long card release this project has actually observed.
-    fn card(label: &str, outcome: eject::Outcome, attempts: u32) -> (String, eject::Effort) {
-        (
-            label.to_owned(),
-            eject::Effort {
+    fn card(label: &str, outcome: eject::Outcome, attempts: u32) -> Released {
+        Released {
+            label: label.to_owned(),
+            effort: eject::Effort {
                 outcome,
                 attempts,
                 waited: Duration::from_secs(677),
             },
-        )
+        }
     }
 
-    fn render_cards(
-        items: &[(String, eject::Effort)],
-        elapsed: Duration,
-        budget_spent: bool,
-    ) -> String {
+    fn render_cards(items: &[Released], elapsed: Duration, budget_spent: bool) -> String {
         let mut out = Vec::new();
         report_card_release(&mut out, items, elapsed, budget_spent).expect("writing to a Vec");
         String::from_utf8(out).expect("the report is UTF-8")
@@ -2863,7 +2876,7 @@ mod tests {
 
     /// Goes through [`everything_released`] rather than asserting on a hand-built flag, so these
     /// exercise the rule the report actually uses.
-    fn render_gate(released: Option<&[Released]>, cards: &[(String, eject::Effort)]) -> String {
+    fn render_gate(released: Option<&[Released]>, cards: &[Released]) -> String {
         let mut out = Vec::new();
         let clean = everything_released(released, cards);
         report_unhook_gate(&mut out, clean, released.is_none(), released.is_none())

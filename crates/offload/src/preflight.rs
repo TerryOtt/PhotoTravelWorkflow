@@ -179,7 +179,7 @@ pub fn phase1(config: &Config, volumes: &[Volume], allow_single_source: bool) ->
     let body = config
         .body
         .as_ref()
-        .map(|configured| check_body(files.first(), configured));
+        .map(|configured| check_body(files.first().map(PathBuf::as_path), configured));
 
     Ok(Cards {
         source: chosen.source,
@@ -205,7 +205,7 @@ pub fn phase1(config: &Config, volumes: &[Volume], allow_single_source: bool) ->
 /// that is discovered only after the whole day has streamed through phase 3. One frame here
 /// turns a 35-minute discovery into a ten-second one, while the fix is still a decision
 /// about tonight rather than a fact about it.
-pub fn check_body(first: Option<&PathBuf>, configured: &config::Body) -> BodyReport {
+pub fn check_body(first: Option<&Path>, configured: &config::Body) -> BodyReport {
     let Some(path) = first else {
         // An empty card cannot reach here — phase 1 needs files to compute N — but the
         // signature admits it, and inventing a mismatch from no evidence is the one
@@ -234,12 +234,12 @@ fn compare_body(observed: BodyIdentity, configured: &config::Body) -> BodyReport
     // **Trimmed, never normalized further.** Camera-written EXIF strings are padded often
     // enough to be worth trimming; folding case or stripping punctuation could map two real
     // bodies onto one string, which is the failure this check exists to catch.
-    let same = |observed: Option<&String>, expected: &str| {
+    let same = |observed: Option<&str>, expected: &str| {
         observed.is_some_and(|value| value.trim() == expected.trim())
     };
 
-    if same(observed.model.as_ref(), &configured.model)
-        && same(observed.serial.as_ref(), &configured.serial)
+    if same(observed.model.as_deref(), &configured.model)
+        && same(observed.serial.as_deref(), &configured.serial)
     {
         BodyReport::AsConfigured {
             model: configured.model.clone(),
@@ -295,12 +295,12 @@ fn gate(source: &Card, other: &Card) -> Result<()> {
 
 /// Card-relative path to size, for every `*.CR3` on a card.
 fn listing(card: &Card) -> Result<BTreeMap<PathBuf, u64>> {
-    let root = card.dcim.parent().unwrap_or(&card.dcim).to_path_buf();
+    let root = card.dcim.parent().unwrap_or(&card.dcim);
 
     let mut listing = BTreeMap::new();
 
     for file in cr3_files(&card.dcim)? {
-        let relative = file.strip_prefix(&root).unwrap_or(&file).to_path_buf();
+        let relative = file.strip_prefix(root).unwrap_or(&file).to_path_buf();
         let size = std::fs::metadata(&file)
             .with_context(|| format!("sizing {}", file.display()))?
             .len();
@@ -323,13 +323,11 @@ pub fn phase2(
 ) -> Result<Rig> {
     let survey = destinations::survey_against(config, volumes);
 
-    let undeclared: Vec<&destinations::Missing> = survey
+    if let Some(missing) = survey
         .missing
         .iter()
-        .filter(|missing| !without.contains(&missing.label))
-        .collect();
-
-    if let Some(missing) = undeclared.first() {
+        .find(|missing| !without.contains(&missing.label))
+    {
         bail!(
             "DESTINATION MISSING — {} ({}).\n\n\
              Plug it in, or re-run with --without {} and re-run the night when it returns.\n\
@@ -352,8 +350,8 @@ pub fn phase2(
         );
     }
 
+    let needed = (needed_bytes as f64 * CAPACITY_MARGIN) as u64;
     for resolved in &survey.found {
-        let needed = (needed_bytes as f64 * CAPACITY_MARGIN) as u64;
         if resolved.volume.free_bytes < needed {
             // GiB, matching the free-space column this refusal sends the operator to check
             // and matching File Explorer, which is where he will actually go look. A refusal
@@ -403,7 +401,6 @@ fn gpx_tracks(dir: &Path) -> Vec<PathBuf> {
         .map(|entry| entry.path())
         .filter(|path| {
             path.extension()
-                .and_then(|extension| extension.to_str())
                 .is_some_and(|extension| extension.eq_ignore_ascii_case("gpx"))
         })
         .collect();
@@ -440,16 +437,7 @@ mod tests {
         }
 
         Card {
-            volume: Volume {
-                guid_path: format!(r"\\?\Volume{{{}}}\", root.display()),
-                mount_points: vec![root.to_path_buf()],
-                label: None,
-                filesystem: None,
-                volume_serial: 0,
-                removable: false,
-                total_bytes: 0,
-                free_bytes: 0,
-            },
+            volume: Volume::fixture(&format!(r"\\?\Volume{{{}}}\", root.display()), root),
             dcim: root.join("DCIM"),
         }
     }

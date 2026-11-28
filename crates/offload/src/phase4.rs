@@ -38,35 +38,32 @@ use std::path::{Path, PathBuf};
 use crate::progress::Progress;
 use anyhow::{Context, Result, bail};
 
-use crate::hash::{Digest32, hex};
+use crate::hash::hex;
 use crate::pipeline::{Destination, Ingested};
 use crate::winio::unbuffered_sha256;
 
-/// What phase 4 decided about one frame.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Verdict {
-    /// The other card agreed.
-    Matched,
-    /// Confirmed on a second read of both copies. The file has been quarantined and
-    /// removed from every destination.
-    Mismatched {
-        source_sha256: String,
-        other_sha256: String,
-    },
-    /// The first read disagreed and the second agreed — a transient reader error, which
-    /// is exactly what the re-read safeguard exists to catch. Kept, and worth reporting:
-    /// a reader producing these is on its way out.
-    Transient,
+/// One confirmed mismatch: quarantined, and removed from every destination.
+///
+/// Named fields rather than a `(PathBuf, String, String)`, for the reason
+/// [`crate::pipeline::Source`] gives: two adjacent hashes of the same type are trivially
+/// swapped at a use site, and the compiler would never notice.
+#[derive(Debug)]
+pub struct Mismatch {
+    /// Relative to each destination root, as [`Ingested::destination_relative`] is.
+    pub destination_relative: PathBuf,
+    pub source_sha256: String,
+    pub other_sha256: String,
 }
 
 /// What phase 4 did.
 #[derive(Debug, Default)]
 pub struct Report {
     pub matched: usize,
+    /// The first read disagreed and the second agreed — a transient reader error, which
+    /// is exactly what the re-read safeguard exists to catch. Kept, and worth reporting:
+    /// a reader producing these is on its way out.
     pub transient: usize,
-    /// One entry per confirmed mismatch: the destination-relative name, quarantined and
-    /// removed everywhere.
-    pub mismatched: Vec<(PathBuf, String, String)>,
+    pub mismatched: Vec<Mismatch>,
     pub quarantine: PathBuf,
 }
 
@@ -159,11 +156,11 @@ pub fn run(
         quarantine_both(quarantine, &frame.card_relative, &source, &other)?;
         remove_everywhere(destinations, &frame.destination_relative)?;
 
-        report.mismatched.push((
-            frame.destination_relative.clone(),
-            hex(&source_again),
-            hex(&other_again),
-        ));
+        report.mismatched.push(Mismatch {
+            destination_relative: frame.destination_relative.clone(),
+            source_sha256: hex(&source_again),
+            other_sha256: hex(&other_again),
+        });
     }
 
     bar.finish();
@@ -227,17 +224,6 @@ fn remove_everywhere(destinations: &[Destination], relative: &Path) -> Result<()
     }
 
     Ok(())
-}
-
-/// The canonical hash a frame is corroborated against, for callers assembling
-/// [`Ingested`] from a run log rather than from a live phase 3.
-pub fn canonical(sha256_hex: &str) -> Option<Digest32> {
-    let bytes = (0..sha256_hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(sha256_hex.get(i..i + 2)?, 16).ok())
-        .collect::<Option<Vec<u8>>>()?;
-
-    bytes.try_into().ok()
 }
 
 #[cfg(test)]
@@ -359,9 +345,9 @@ mod tests {
         assert_eq!(report.matched, 0);
         assert_eq!(report.mismatched.len(), 1, "the disagreement must be found");
 
-        let (_, source_hash, other_hash) = &report.mismatched[0];
+        let mismatch = &report.mismatched[0];
         assert_ne!(
-            source_hash, other_hash,
+            mismatch.source_sha256, mismatch.other_sha256,
             "both competing hashes are recorded"
         );
 
@@ -450,21 +436,20 @@ mod tests {
         let mut report = Report::default();
         assert!(!report.suspect_card(), "two is the normal baseline");
 
-        report.mismatched = (0..2)
-            .map(|n| (PathBuf::from(format!("{n}.CR3")), "a".into(), "b".into()))
-            .collect();
+        let mismatches = |count: usize| {
+            (0..count)
+                .map(|n| Mismatch {
+                    destination_relative: PathBuf::from(format!("{n}.CR3")),
+                    source_sha256: "a".into(),
+                    other_sha256: "b".into(),
+                })
+                .collect()
+        };
+
+        report.mismatched = mismatches(2);
         assert!(!report.suspect_card());
 
-        report.mismatched = (0..47)
-            .map(|n| (PathBuf::from(format!("{n}.CR3")), "a".into(), "b".into()))
-            .collect();
+        report.mismatched = mismatches(47);
         assert!(report.suspect_card(), "47 is not a normal night");
-    }
-
-    #[test]
-    fn a_hex_digest_round_trips_through_canonical() {
-        let digest = sha256(b"abc");
-        assert_eq!(canonical(&hex(&digest)), Some(digest));
-        assert_eq!(canonical("not hex"), None);
     }
 }

@@ -135,6 +135,24 @@ impl Volume {
     }
 }
 
+#[cfg(test)]
+impl Volume {
+    /// A mounted volume that reports nothing else about itself, for tests elsewhere in the
+    /// crate that need a `Volume` and none of its hardware.
+    pub(crate) fn fixture(guid_path: &str, mount: impl Into<PathBuf>) -> Self {
+        Self {
+            guid_path: guid_path.to_owned(),
+            mount_points: vec![mount.into()],
+            label: None,
+            filesystem: None,
+            volume_serial: 0,
+            removable: false,
+            total_bytes: 0,
+            free_bytes: 0,
+        }
+    }
+}
+
 /// The physical device a volume sits on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Device {
@@ -197,7 +215,7 @@ pub fn device_of(volume: &Volume) -> Result<Device> {
 /// device a volume spans. It is not used because a spanned or striped volume is not a
 /// thing this rig has, and the extra call would buy a case that cannot occur while
 /// costing a variable-length struct to unpack.
-fn disk_number(handle: HANDLE) -> Result<u32> {
+pub(crate) fn disk_number(handle: HANDLE) -> Result<u32> {
     let mut number = STORAGE_DEVICE_NUMBER::default();
     let mut returned = 0u32;
 
@@ -347,11 +365,7 @@ fn mount_points(guid_path: &str) -> Vec<PathBuf> {
     // SAFETY: `name` is NUL-terminated and outlives the call; `buffer` is valid for its
     // length, and `needed` receives the length actually required.
     let queried = unsafe {
-        GetVolumePathNamesForVolumeNameW(
-            PCWSTR(name.as_ptr()),
-            Some(&mut buffer),
-            std::ptr::from_mut(&mut needed),
-        )
+        GetVolumePathNamesForVolumeNameW(PCWSTR(name.as_ptr()), Some(&mut buffer), &raw mut needed)
     };
 
     if queried.is_err() {
@@ -382,7 +396,7 @@ fn wide(text: &str) -> Vec<u16> {
 }
 
 /// A wide buffer up to its first NUL.
-fn wide_to_string(buffer: &[u16]) -> String {
+pub(crate) fn wide_to_string(buffer: &[u16]) -> String {
     let end = buffer
         .iter()
         .position(|unit| *unit == 0)
