@@ -165,11 +165,7 @@ pub fn choose(cards: &[Card]) -> Result<Chosen> {
         })
         .collect::<Result<_>>()?;
 
-    measured.sort_by(|a, b| {
-        b.1.bytes_per_second()
-            .partial_cmp(&a.1.bytes_per_second())
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    measured.sort_by(|a, b| b.1.bytes_per_second().total_cmp(&a.1.bytes_per_second()));
 
     let mut measured = measured.into_iter();
     let (source, source_speed) = measured
