@@ -257,8 +257,9 @@ and doc work, in Terry's standard seven lanes.
   view. **Only Terry moves Ready For Review → Completed.**
 
 **`PTW Process`** (`cb0dc40a-e0be-42a8-a2f9-6f4781f5f3ac`, watcher name `ptwprocess`) tracks the
-kit and the daily routines. Its lanes are *Home location*, *Travel location*, *Before leaving
-the hotel: to do / done*, *Back at the hotel: to do / done*, and *Retired*.
+kit and the routines, left to right in trip order: *Pre-trip: to do / done*, *Home location*,
+*Travel location*, *Before leaving the hotel: to do / done*, *Back at the hotel: to do / done*,
+*Post-trip: to do / done*, and *Retired*.
 
 - **One card per item of gear and per bag.** Its description gives both its home and its travel
   location, which are private and MUST NOT be copied into this public repository.
