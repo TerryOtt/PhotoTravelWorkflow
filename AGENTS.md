@@ -24,6 +24,9 @@ Three rules make it work rather than merely sound good:
   a wrong step in your answer is a fresh invention every trip.
 - **Ask what he has actually done — never assume, and never mark something done because it
   was discussed.** The whole premise is that a distracted human skips steps.
+- **Walk a routine one step per turn, as a direct question: "did you do X?"** Terry, 2026-11-28:
+  *"it seems pedantic but as I'm tired and vaguely stressed pedantic turn by turn 'did you do
+  X?' is gonna be SUPER welcome."* A list to skim is exactly what a tired person skims past.
 - **If a routine spans sessions, its state goes on disk**, the way `RUN-STATE.json` does. A
   guardrail that lives only in the conversation fails exactly the way the diligence it
   replaces fails, and a reboot destroys conversations while leaving every drive where it was.
