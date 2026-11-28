@@ -100,8 +100,9 @@ impl Report {
             return None;
         }
 
-        let seconds: Vec<i64> = self.misses.iter().map(TimeDelta::num_seconds).collect();
-        let (low, high) = (seconds.iter().min()?, seconds.iter().max()?);
+        let mut seconds: Vec<i64> = self.misses.iter().map(TimeDelta::num_seconds).collect();
+        seconds.sort_unstable();
+        let (low, high) = (seconds.first()?, seconds.last()?);
         if high - low > TIGHT {
             return None;
         }
@@ -323,6 +324,24 @@ mod tests {
             (offset.num_seconds() - 7200).abs() < 60,
             "expected about +2h, got {offset:?}"
         );
+    }
+
+    /// The offset reported is the **median** miss, which needs the misses sorted. Phase 5 pushes
+    /// them in shooting order, so one stray frame sitting at the midpoint of that order must not
+    /// become the answer.
+    #[test]
+    fn the_reported_offset_is_the_median_whatever_order_the_misses_arrived_in() {
+        let mut misses = vec![miss(7200); 10];
+        misses[5] = miss(7260);
+
+        let report = Report {
+            tagged: 0,
+            outside_track: 10,
+            misses,
+            ..Default::default()
+        };
+
+        assert_eq!(report.systematic_offset(), Some(miss(7200)));
     }
 
     /// **The three ways it MUST stay quiet, which matter as much as the one way it fires.** A
