@@ -47,6 +47,10 @@ because it decides which bag every item rides in.
 | **Bucket list** | shots you would regret missing, such as the Canadian Rockies or Norwegian fjords | **PRVKE 31L, with ALL camera gear in the Pro cube** |
 | **Nice to have** | one stop looks much like the next, as on a Caribbean cruise | **Shimoda Urban Explore 25L with only the body and lens.** Everything else goes in the Matein bag, inside the checked TravelPro |
 
+**Two carry-ons, always: the Peak sling and the backpack. The call decides only which backpack**
+(Terry, 2026-11-28), one overhead and one under the seat. The Peak is never checked, and on a
+nice-to-have trip it carries the spare lithium batteries, which airlines require in the cabin.
+
 **The PTW Process board carries it.** A *Pre-trip* card asks for the call, and each gear card
 lists a *Travel, bucket list* and a *Travel, nice to have* location, so packing is a lookup
 rather than a memory. **The locations themselves live only on that private board**, never here.
