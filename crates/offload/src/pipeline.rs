@@ -35,7 +35,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{SyncSender, sync_channel};
-use std::sync::{Arc, Mutex, Once};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::thread;
 
 use crate::progress::{self, Bar, Progress};
@@ -217,25 +217,21 @@ pub fn run(
     // immediately, and its row simply fills while the rows above it sit at zero. That overlap
     // is the point — decision 14 names the slowest device as the report's most useful number,
     // and this shows it live.
-    let verifying = Once::new();
-    let verifying_section: Mutex<Option<progress::Section>> = Mutex::new(None);
-    let verify_slots: Mutex<Vec<Option<Bar>>> = Mutex::new(Vec::new());
-
-    let open_verifying = || {
-        verifying.call_once(|| {
-            let section = progress.section("Verifying", progress::PASS);
-            let bars: Vec<Option<Bar>> = destinations
-                .iter()
-                .map(|destination| {
-                    let bar = progress.bar(&destination.label, total, progress::PASS);
-                    bar.set_pass("verifying");
-                    Some(bar)
-                })
-                .collect();
-            *verify_slots.lock().expect("verify slots") = bars;
-            *verifying_section.lock().expect("verifying section") = Some(section);
-        });
-    };
+    //
+    // The heading is held, not used: dropping a `Section` removes it from the screen. The rows
+    // come first in the pair so that any left unclaimed are still dropped before it.
+    let verifying = LazyLock::new(|| {
+        let heading = progress.section("Verifying", progress::PASS);
+        let rows: Vec<Option<Bar>> = destinations
+            .iter()
+            .map(|destination| {
+                let bar = progress.bar(&destination.label, total, progress::PASS);
+                bar.set_pass("verifying");
+                Some(bar)
+            })
+            .collect();
+        (Mutex::new(rows), heading)
+    });
 
     thread::scope(|scope| {
         let workers: Vec<_> = destinations
@@ -244,8 +240,7 @@ pub fn run(
             .zip(write_bars)
             .enumerate()
             .map(|(index, ((destination, receiver), write_bar))| {
-                let open_verifying = &open_verifying;
-                let verify_slots = &verify_slots;
+                let verifying = &verifying;
                 scope.spawn(move || {
                     let mut landed = Vec::new();
 
@@ -263,8 +258,8 @@ pub fn run(
                     // the laptop's NVMe verifies while the slowest SSD is still writing.
                     // Introducing a barrier here to tidy the display would idle the fast
                     // drives and cost wall clock against the primary metric.
-                    open_verifying();
-                    let verify_bar = verify_slots
+                    let (verify_rows, _heading) = LazyLock::force(verifying);
+                    let verify_bar = verify_rows
                         .lock()
                         .expect("verify slots")
                         .get_mut(index)
