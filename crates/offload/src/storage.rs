@@ -135,6 +135,24 @@ impl Volume {
     }
 }
 
+#[cfg(test)]
+impl Volume {
+    /// A mounted volume that reports nothing else about itself, for tests elsewhere in the
+    /// crate that need a `Volume` and none of its hardware.
+    pub(crate) fn fixture(guid_path: &str, mount: impl Into<PathBuf>) -> Self {
+        Self {
+            guid_path: guid_path.to_owned(),
+            mount_points: vec![mount.into()],
+            label: None,
+            filesystem: None,
+            volume_serial: 0,
+            removable: false,
+            total_bytes: 0,
+            free_bytes: 0,
+        }
+    }
+}
+
 /// The physical device a volume sits on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Device {

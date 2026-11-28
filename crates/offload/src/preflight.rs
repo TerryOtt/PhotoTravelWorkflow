@@ -437,16 +437,7 @@ mod tests {
         }
 
         Card {
-            volume: Volume {
-                guid_path: format!(r"\\?\Volume{{{}}}\", root.display()),
-                mount_points: vec![root.to_path_buf()],
-                label: None,
-                filesystem: None,
-                volume_serial: 0,
-                removable: false,
-                total_bytes: 0,
-                free_bytes: 0,
-            },
+            volume: Volume::fixture(&format!(r"\\?\Volume{{{}}}\", root.display()), root),
             dcim: root.join("DCIM"),
         }
     }
