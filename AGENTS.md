@@ -369,6 +369,21 @@ Do not idle waiting for a reply that was never required.
 and ask ([[show-terry-the-side-by-side]] is the fast way). If it merely depends on a tradeoff a
 careful engineer could settle, settle it, say what was chosen and why, and keep going.
 
+## The code reads as if written in the last month or two
+
+**Standing order, Terry, 2026-11-28, verbatim:** *"I want expert Rust devs to review the code and
+feel like it was written in the last month or two, showing awareness and tracking of the best of
+Rust without adding features/complexity for the sake of it."*
+
+**Feature-complete is not frozen.** The tool's behavior is settled, but its implementation
+SHOULD track current Rust idioms, std APIs and best practice, so the code never reads as dated
+to someone who knows the language well.
+
+**Both halves bind, and they pull against each other on purpose.** A stale idiom fails the bar.
+So does a trait, generic or abstraction with one user, added because a newer feature made it
+possible. Constraint 5, *readable over clever*, decides between them: a change earns its place
+on clarity, safety or honest brevity, never on novelty.
+
 ## A config item that is never used MUST NOT exist
 
 **Standing order, Terry, 2026-08-06, verbatim: *"a config item that is never used should not
