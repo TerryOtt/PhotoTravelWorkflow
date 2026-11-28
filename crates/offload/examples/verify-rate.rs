@@ -27,7 +27,7 @@
 use std::fs::OpenOptions;
 use std::io::Read;
 use std::os::windows::fs::OpenOptionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 const FILE_FLAG_NO_BUFFERING: u32 = 0x2000_0000;
@@ -201,7 +201,7 @@ fn read_and_hash(files: &[PathBuf], limit: u64, algorithm: Algorithm) -> u64 {
     total
 }
 
-fn cr3_files(dir: &PathBuf) -> Vec<PathBuf> {
+fn cr3_files(dir: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
         .expect("reading the directory")
         .filter_map(Result::ok)
