@@ -120,9 +120,6 @@ struct Offload {
     #[arg(long, value_name = "M", default_value_t = GapLimits::DEFAULT.max_meters)]
     max_gap_meters: f64,
 
-    /// Overwrite existing XMP on every destination, or on just the one named.
-    //
-    // A doc comment here would be printed by `--help`, so this note is an ordinary one.
     /// Leave the archive SSDs mounted when the run ends.
     #[arg(long)]
     no_eject: bool,
@@ -2512,6 +2509,25 @@ fn report_geotag(report: Option<&phase5::Report>, heading_was_erased: bool, dest
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **clap joins consecutive `///` lines into one help paragraph**, even across an ordinary
+    /// `//` comment, so a stray doc line above an argument becomes part of its `--help`. That
+    /// is how `--no-eject` came to open with the deleted `--force-xmp`'s *"Overwrite existing
+    /// XMP"* sentence.
+    #[test]
+    fn no_eject_help_describes_only_no_eject() {
+        use clap::CommandFactory;
+
+        let command = Cli::command();
+        let help = command
+            .get_arguments()
+            .find(|argument| argument.get_id() == "no_eject")
+            .and_then(clap::Arg::get_help)
+            .expect("--no-eject has help text")
+            .to_string();
+
+        assert_eq!(help, "Leave the archive SSDs mounted when the run ends");
+    }
 
     /// **Every format the engine declares, and each paired with the one that reads it.**
     ///
