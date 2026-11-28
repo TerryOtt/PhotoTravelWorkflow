@@ -24,6 +24,10 @@ Three rules make it work rather than merely sound good:
   a wrong step in your answer is a fresh invention every trip.
 - **Ask what he has actually done — never assume, and never mark something done because it
   was discussed.** The whole premise is that a distracted human skips steps.
+- **Number steps with a leading zero: `N01`, never `N1`** (Terry, 2026-11-28: *"always add a
+  leading zero to what we use today cuz shit grows"*). A list that reaches ten then sorts
+  `N1, N10, N2` everywhere text sorts, which is everywhere. Times of day are the opposite and stay
+  `5:19am`, per the global rule.
 - **Walk a routine one step per turn, as a direct question: "did you do X?"** Terry, 2026-11-28:
   *"it seems pedantic but as I'm tired and vaguely stressed pedantic turn by turn 'did you do
   X?' is gonna be SUPER welcome."* A list to skim is exactly what a tired person skims past.
