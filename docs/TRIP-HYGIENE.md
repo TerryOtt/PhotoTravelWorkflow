@@ -32,6 +32,7 @@ default.*
 | Any time before you leave | Dependencies, toolchain, MSVC Build Tools, workflow action pins |
 | **After the toolchain, before the dry run** | **A modernization review of the Rust code** (Step 2b) |
 | Any time before you leave | Lightroom XMP checks, if Classic had a major release |
+| **Only once the last trip is verified on the NAS**, before the dry run | **Reformat the three travel SSDs** in Windows (same file system and label), then update each `volume_guid` in the config. Pre-flight otherwise shows `! REFORMATTED — update the config's volume_guid` |
 | **Last, after everything above** | `offload --dry-run` against the real rig |
 
 The dry run is last on purpose and for the same reason throughout: it is the rehearsal, so
