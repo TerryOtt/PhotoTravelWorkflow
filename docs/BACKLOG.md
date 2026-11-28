@@ -261,7 +261,7 @@ night:
 | Fault | Effect |
 |---|---|
 | `%APPDATA%\offload\config.json` still said `C:\Travel\Images` and `C:\Travel\GPX`. Both moved to `D:\Travel` on 2026-09-19 and neither C: path existed | The laptop copy would have gone to a new empty tree on C:, and pre-flight would have refused because there was no GPX directory |
-| SanDisk and WD SSDs left at home | Two of the four destinations missing. Laptop plus OWC is **two copies, below the three-copy bar** ([`CONOPS.md`](CONOPS.md), *A dead drive is a config edit*) |
+| SanDisk and WD SSDs **believed** left at home. **Wrong: found 2026-11-28 in their usual place in the kit, so they travelled the whole trip** | Two of the four destinations treated as missing. Laptop plus OWC is **two copies, below the three-copy bar** ([`CONOPS.md`](CONOPS.md), *A dead drive is a config edit*) |
 | No `body` key | Decision 34's body check was off |
 
 **What was on hand:** the OWC holding the WD_BLACK SN850X (`G:`, serial and volume GUID matching
