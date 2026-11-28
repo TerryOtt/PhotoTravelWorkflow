@@ -26,7 +26,7 @@ default.*
 
 | When | What |
 |---|---|
-| **First, before anything is packed. MUST be announced** | **The trip's call: R5 *bucket list* or *nice to have*** — see below |
+| **Before packing starts. MUST be announced** | **The trip's call: R5 *bucket list* or *nice to have*** — see below |
 | **T-30 days and earlier. You MUST NOT flash firmware after T-30** | **Device firmware:** hub, enclosure, card readers, **and the camera body** |
 | Any time — **and the later the better** | **The camera clock: set to UTC, then *verified* by taking a frame.** Not frozen; see below |
 | Any time before you leave | Dependencies, toolchain, MSVC Build Tools, workflow action pins |
@@ -40,7 +40,7 @@ anything changed after it is untested. **Change, then rehearse — never the rev
 
 ### The trip's call: bucket list or nice to have
 
-**Standing order, Terry, 2026-11-28: the call MUST be announced before anything is packed**,
+**Standing order, Terry, 2026-11-28: the call MUST be announced before packing starts**,
 because it decides which bag every item rides in.
 
 | The call | When | The backpack |
