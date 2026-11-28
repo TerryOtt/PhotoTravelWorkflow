@@ -246,14 +246,14 @@ updates, commits, config edits or flashes. It runs only while the Claude app is 
 on the next launch. **The dates are deliberately not recorded here**, because this repository is
 public and a departure date says when a house is empty.
 
-Do this at home, in the order `TRIP-HYGIENE.md` gives, ending with the dry run. Two things carry
-over from the previous trip: restore `config.four-ssd.json` with its `C:\Travel` paths corrected,
-and set `gpx_dir` for the new trip's folder.
+Do this at home, following the `T_pre` cards on the PTW Process board, in the order
+`TRIP-HYGIENE.md` gives. The four-SSD config is already restored. Still carried over: set
+`gpx_dir` to the new trip's folder.
 
 **Proposed, not yet approved:** a line in `TRIP-HYGIENE.md` making *a calendar event at T-30 or
 earlier, created when the trip is booked* part of the routine.
 
-## Last trip: the config described a rig that was not there — OPEN, TERRY'S MOVE (at home)
+## Last trip: the config described a rig that was not there — CLOSED 2026-11-28
 
 **Found on the road, with trip hygiene skipped.** Three faults, each one enough to spoil the first
 night:
@@ -314,8 +314,11 @@ not clean-built. Hardware facts:
   placeholders. `offload` does not verify these copies; a file count is their only check, and
   both counts matched.
 
-**Remaining:** restore `config.four-ssd.json` at home, and update its two `C:\Travel` paths to
-`D:\Travel` when you do. It has the same staleness this item fixed.
+**Closed 2026-11-28:** `config.four-ssd.json` was restored at home with its `C:\Travel` paths
+corrected to `D:\Travel` and the `body` key added; the trip's config is saved as
+`config.trip-three-disk.json`. The home run that verified eject used it. Every post-trip card for
+this trip is done on the PTW Process board: the NAS copies were hash-verified, the offsite jobs
+started, and the trip is imported into Lightroom.
 
 ## Pre-flight cannot see tracks in subfolders, and never says whether tracks cover the frames — OPEN
 
