@@ -29,6 +29,7 @@ absolute in the whole routine.*
 | **T-30 days and earlier. You MUST NOT flash firmware after T-30** | **Device firmware:** hub, enclosure, card readers, **and the camera body** |
 | Any time — **and the later the better** | **The camera clock: set to UTC, then *verified* by taking a frame.** Not frozen; see below |
 | Any time before you leave | Dependencies, toolchain, MSVC Build Tools, workflow action pins |
+| **After the toolchain, before the dry run** | **A modernization review of the Rust code** (Step 2b) |
 | Any time before you leave | Lightroom XMP checks, if Classic had a major release |
 | **Last, after everything above** | `offload --dry-run` against the real rig |
 
@@ -476,6 +477,34 @@ Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force
 > *before* the trip window rather than inside it, for the same reason firmware is frozen at
 > T-30: a new rule family that wants twenty edits is fine in September and is not fine the
 > night before a flight.
+
+## Step 2b — a modernization review of the Rust code
+
+**Standing order, Terry, 2026-11-28: once per trip, the code is reviewed against current Rust.**
+The bar is in `AGENTS.md`, *The code reads as if written in the last month or two*. Rust ships
+every six weeks, so a review done once goes stale. Twice a year keeps pace without churn.
+
+**It comes after the toolchain update, so it targets the newest Rust, and before Step 3 and the
+dry run, so every merged change is rehearsed against the rig.** The same reasoning puts the
+clock check after a firmware flash. If the trip is close and the review wants a large
+restructuring, the rule at the top of this file applies: skip it and travel with what is verified.
+
+**The shape that worked on 2026-11-28:**
+
+- **Two independent reviewers from different, current models**, each on `crates/offload/` in
+  its own worktree, each opening themed PRs that can merge on their own. Two models catch
+  different things, and the overlap shows which findings are real.
+- **Claude, as dev lead, holds every merge**: a diff read against the brief, the clearer of
+  two overlapping fixes, and green CI before a squash merge.
+- **The brief, which is the part to reuse.** In scope: modern idioms and std APIs, tech debt,
+  structural simplification, better types, error-handling shape, API hygiene. **Frozen:**
+  `crates/geotag`, every output string the docs quote, and dependencies. Constraint 5 applies:
+  readable over clever, and nothing added for novelty. No hardware. A real bug MAY be fixed only
+  in its own `Fix:` PR, with a test that fails before the fix. Reviewers MUST NOT merge, and
+  nothing in a PR places Terry, because the repository is public.
+
+**Track it on the `PhotoTravelWorkflow` board and in `BACKLOG.md`**, one card per reviewer and
+one for the merge pass. The first round's backlog item records how it went.
 
 ## Step 3 — verify, and mean it
 
