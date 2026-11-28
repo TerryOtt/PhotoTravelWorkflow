@@ -109,8 +109,9 @@ the backlog instead of the report.
 > PR from his own account. Owner-bypass merging by Claude was refused by the permission
 > classifier. At Terry's instruction the three review settings were relaxed for **5.3 s**
 > (15:56:14.98 to 15:56:20.29 Eastern), #21 merged, and the ruleset was restored and verified
-> identical to the original. Auto-merge is now enabled for the repository, but it cannot pass
-> the approval rule either.
+> identical to the original. **Then made permanent the same day:** 0 approvals, with code-owner
+> and last-push review off, because write access is the real gate (see `AGENTS.md`, *The
+> workflow*). Auto-merge is on, so the next round's PR lands by itself once CI is green.
 
 **Opened 2026-11-28 at Terry's request.** The code was written by Opus 5.0 for an older Rust;
 the toolchain is now 1.100.1, edition 2024. Two independent reviewers, Opus 5.5/high and Fable

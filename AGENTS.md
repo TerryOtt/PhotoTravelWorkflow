@@ -533,6 +533,13 @@ toolset produced and passes. [`docs/TRIP-HYGIENE.md`](docs/TRIP-HYGIENE.md) carr
   pre-commit hook is what actually runs the gate, so the required check's substance is
   satisfied before the push rather than after it.
 
+  **A PR needs no approval: 0 approvals, no code-owner or last-push review** (Terry,
+  2026-11-28: *"write blocks works fine"*). He is the only collaborator, and GitHub never lets an
+  author approve his own PR, so an approval rule could only ever be bypassed. **Write access is
+  the gate**: nobody without it can merge to `main`. A PR still needs green `fmt, clippy, test`
+  on an up-to-date branch, merges by squash only, and **auto-merge is on**, so
+  `gh pr merge <N> --auto --squash --delete-branch` lands it once CI passes.
+
   > **The CI job is still NAMED `fmt, clippy, test` and that name MUST NOT change**, whatever
   > the job grows to run — the ruleset matches the required status check on that exact string,
   > so renaming it silently stops the gate being enforced. **The name is a label now, not a
