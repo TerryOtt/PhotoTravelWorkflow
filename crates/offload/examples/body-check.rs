@@ -20,7 +20,7 @@
 //! **Reads one file and writes nothing**, so it is safe to point at a live card — and at the
 //! archive, which permits reads.
 
-use std::path::PathBuf;
+use std::path::Path;
 use std::process::ExitCode;
 
 use offload::config::Body;
@@ -38,9 +38,7 @@ fn main() -> ExitCode {
         model: model.clone(),
         serial: serial.clone(),
     };
-    let path = PathBuf::from(frame);
-
-    let report = preflight::check_body(Some(&path), &configured);
+    let report = preflight::check_body(Some(Path::new(frame)), &configured);
 
     println!();
     println!("  Frame     {frame}");

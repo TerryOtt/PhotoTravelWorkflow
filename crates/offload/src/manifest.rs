@@ -302,14 +302,10 @@ pub fn update(
             // Same bytes means phase 4's answer is still about these bytes. Different bytes
             // mean it is genuinely a different file, and *pending* is then the truth.
             Some(held) if held.sha256 == entry.sha256 => {
-                let status = held.status;
-                let corroborated = held.corroborated;
-                let deletion = held.deletion.clone();
-
-                *held = entry;
-                held.status = status;
-                held.corroborated = corroborated;
-                held.deletion = deletion;
+                let previous = std::mem::replace(held, entry);
+                held.status = previous.status;
+                held.corroborated = previous.corroborated;
+                held.deletion = previous.deletion;
             }
             Some(held) => *held = entry,
             None => body.files.push(entry),
