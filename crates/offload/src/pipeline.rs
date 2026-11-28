@@ -35,7 +35,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{SyncSender, sync_channel};
-use std::sync::{Arc, Mutex, Once};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 
 use crate::progress::{self, Bar, Progress};
@@ -217,12 +217,11 @@ pub fn run(
     // immediately, and its row simply fills while the rows above it sit at zero. That overlap
     // is the point — decision 14 names the slowest device as the report's most useful number,
     // and this shows it live.
-    let verifying = Once::new();
-    let verifying_section: Mutex<Option<progress::Section>> = Mutex::new(None);
+    let verifying: OnceLock<progress::Section> = OnceLock::new();
     let verify_slots: Mutex<Vec<Option<Bar>>> = Mutex::new(Vec::new());
 
     let open_verifying = || {
-        verifying.call_once(|| {
+        verifying.get_or_init(|| {
             let section = progress.section("Verifying", progress::PASS);
             let bars: Vec<Option<Bar>> = destinations
                 .iter()
@@ -233,7 +232,7 @@ pub fn run(
                 })
                 .collect();
             *verify_slots.lock().expect("verify slots") = bars;
-            *verifying_section.lock().expect("verifying section") = Some(section);
+            section
         });
     };
 
