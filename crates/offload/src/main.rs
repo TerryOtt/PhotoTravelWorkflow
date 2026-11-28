@@ -592,7 +592,20 @@ fn eject_phase(
         let running: Vec<_> = targets
             .iter()
             .map(|resolved| {
-                scope.spawn(move || release(resolved, deadline, cadence(args), PREPARE))
+                scope.spawn(move || {
+                    // A destination resolved by serial always has a device; if it somehow
+                    // does not, that is a refusal to report rather than a reason to fail.
+                    let device = resolved.device.as_ref().ok_or_else(|| {
+                        "the volume reports no physical device to power down".to_owned()
+                    });
+                    release(
+                        &resolved.label,
+                        &resolved.volume,
+                        device,
+                        deadline,
+                        cadence(args),
+                    )
+                })
             })
             .collect();
 
@@ -605,42 +618,43 @@ fn eject_phase(
     Some(released)
 }
 
-/// Eject one resolved destination, turning both failure paths into a reportable outcome.
+/// Eject one device — an archive SSD or a card — turning every failure path into a reportable
+/// [`Released`]. `device` is `Err`, carrying the reason, when there was no device to ask.
+///
+/// **The whole `Effort` is kept, not just its outcome.** Discarding `attempts` and `waited`
+/// is what made *how reliably does a held card recover* unanswerable on 2026-08-06: the one
+/// multi-minute release this project had seen — 11 m 17 s — carried no attempt count, so nobody
+/// could say whether that was sixteen asks or one lucky late one. Every run now contributes
+/// that data point for free, which is the only way a sample larger than one will ever exist.
 fn release(
-    resolved: &destinations::Resolved,
+    label: &str,
+    volume: &storage::Volume,
+    device: Result<&storage::Device, String>,
     deadline: Instant,
     cadence: eject::Cadence,
-    prepare: eject::Prepare,
 ) -> Released {
-    // A destination resolved by serial always has a device; if it somehow does not, that is
-    // a refusal to report rather than a reason to fail the run.
-    let effort = match resolved.device.as_ref() {
-        Some(device) => eject::eject(
-            &resolved.volume,
+    let held = |reason, attempts| eject::Effort {
+        outcome: eject::Outcome::Held { reason },
+        attempts,
+        waited: Duration::ZERO,
+    };
+
+    let effort = match device {
+        Ok(device) => eject::eject(
+            volume,
             device,
             deadline,
             cadence,
-            prepare,
-            watch_attempt(&resolved.label),
+            PREPARE,
+            watch_attempt(label),
         )
-        .unwrap_or_else(|error| eject::Effort {
-            outcome: eject::Outcome::Held {
-                reason: format!("{error:#}"),
-            },
-            attempts: 1,
-            waited: Duration::ZERO,
-        }),
-        None => eject::Effort {
-            outcome: eject::Outcome::Held {
-                reason: "the volume reports no physical device to power down".into(),
-            },
-            attempts: 0,
-            waited: Duration::ZERO,
-        },
+        .unwrap_or_else(|error| held(format!("{error:#}"), 1)),
+        // Zero attempts, because none was possible — see `Effort::attempts`.
+        Err(reason) => held(reason, 0),
     };
 
     Released {
-        label: resolved.label.clone(),
+        label: label.to_owned(),
         effort,
     }
 }
@@ -652,9 +666,16 @@ fn release(
 /// the report able to print a green verdict under a yellow badge, which is the exact class of
 /// contradiction Terry caught in `SAFE TO STORE` — and the kind that survives review because each
 /// half is individually correct.
-fn everything_released(released: Option<&[Released]>, cards: &[(String, eject::Effort)]) -> bool {
-    released.is_some_and(|ssds| ssds.iter().all(|r| r.effort.outcome.is_ejected()))
-        && cards.iter().all(|(_, e)| e.outcome.is_ejected())
+fn everything_released(released: Option<&[Released]>, cards: &[Released]) -> bool {
+    released.is_some_and(|ssds| ejected(ssds) == ssds.len()) && ejected(cards) == cards.len()
+}
+
+/// How many of these devices Windows powered down.
+fn ejected(devices: &[Released]) -> usize {
+    devices
+        .iter()
+        .filter(|r| r.effort.outcome.is_ejected())
+        .count()
 }
 
 /// The verdict's headline, worn as a badge in the same two colours as the rest of the report.
@@ -882,11 +903,7 @@ fn labels(released: &[Released], wanted: impl Fn(&eject::Outcome) -> bool) -> Ve
 /// A dismount releases nothing (decision 22), so the cards stayed in the tray — and the
 /// measured cost of the full sequence is smaller than that reasoning assumed: the Thunderbolt
 /// reader survives it untouched, and the USB one comes back on a replug.
-fn release_cards(
-    plan: &preflight::Preflight,
-    args: &Offload,
-    deadline: Instant,
-) -> Vec<(String, eject::Effort)> {
+fn release_cards(plan: &preflight::Preflight, args: &Offload, deadline: Instant) -> Vec<Released> {
     if args.no_eject {
         return Vec::new();
     }
@@ -920,7 +937,18 @@ fn release_cards(
         let running: Vec<_> = both
             .into_iter()
             .map(|(role, card)| {
-                scope.spawn(move || (role.to_string(), release_card(role, card, args, deadline)))
+                scope.spawn(move || {
+                    let device = storage::device_of(&card.volume);
+                    release(
+                        role,
+                        &card.volume,
+                        device.as_ref().map_err(|error| {
+                            format!("the card reports no device to release: {error:#}")
+                        }),
+                        deadline,
+                        cadence(args),
+                    )
+                })
             })
             .collect();
 
@@ -929,46 +957,6 @@ fn release_cards(
             .map(|handle| handle.join().expect("a card release thread panicked"))
             .collect()
     })
-}
-
-/// One card's release, turning every failure path into a reportable [`eject::Effort`].
-///
-/// **The whole `Effort` is kept, not just its outcome.** Discarding `attempts` and `waited`
-/// is what made *how reliably does a held card recover* unanswerable on 2026-08-06: the one
-/// multi-minute release this project had seen — 11 m 17 s — carried no attempt count, so nobody
-/// could say whether that was sixteen asks or one lucky late one. Every run now contributes
-/// that data point for free, which is the only way a sample larger than one will ever exist.
-fn release_card(
-    role: &str,
-    card: &cards::Card,
-    args: &Offload,
-    deadline: Instant,
-) -> eject::Effort {
-    match storage::device_of(&card.volume) {
-        Ok(device) => eject::eject(
-            &card.volume,
-            &device,
-            deadline,
-            cadence(args),
-            PREPARE,
-            watch_attempt(role),
-        )
-        .unwrap_or_else(|error| eject::Effort {
-            outcome: eject::Outcome::Held {
-                reason: format!("{error:#}"),
-            },
-            attempts: 1,
-            waited: Duration::ZERO,
-        }),
-        // Zero attempts, because none was possible — see `Effort::attempts`.
-        Err(error) => eject::Effort {
-            outcome: eject::Outcome::Held {
-                reason: format!("the card reports no device to release: {error:#}"),
-            },
-            attempts: 0,
-            waited: Duration::ZERO,
-        },
-    }
 }
 
 /// The archive SSDs' half of the eject stage, printed the moment all of them are resolved.
@@ -999,34 +987,18 @@ fn report_ssd_release(
         return Ok(());
     };
 
+    let down = ejected(ssds);
+
     if !ssds.is_empty() {
-        let down = ssds
-            .iter()
-            .filter(|r| r.effort.outcome.is_ejected())
-            .count();
         writeln!(out)?;
         writeln!(
             out,
-            "    {:<pad$}{}",
-            "Travel SSDs",
-            step_badge(down == ssds.len()),
-            pad = badge_pad(4)
+            "{}",
+            badged("Travel SSDs", SUBSECTION, down == ssds.len())
         )?;
     }
     for r in ssds {
-        // What it cost, but only when it cost anything — a device that powered down on the
-        // first ask should read as cleanly as it behaved. When Windows did make the run work
-        // for it, that is worth printing: decision 22 can only be tuned from real numbers, and
-        // these are the only ones a run produces.
-        let effort = if r.effort.attempts > 1 {
-            format!(
-                " after {} attempts over {}",
-                r.effort.attempts,
-                duration(r.effort.waited)
-            )
-        } else {
-            String::new()
-        };
+        let effort = effort_suffix(&r.effort);
 
         match &r.effort.outcome {
             // **"ready to disconnect", not "powered down".** The operator's phrasing, and it
@@ -1057,10 +1029,7 @@ fn report_ssd_release(
     // above it. **It prints here, before the cards are joined**, which is the whole change —
     // this is the number Terry is waiting on and it must not queue behind a card retry that
     // cannot affect it.
-    let down = ssds
-        .iter()
-        .filter(|r| r.effort.outcome.is_ejected())
-        .count();
+    //
     // **Indented as content of the `Travel SSDs` sub-heading, and no longer repeating its
     // name.** Terry, 2026-08-06: the summary *"falls within the Travel SSDs subsection"*, so it
     // sits at the same depth as the rows it closes rather than level with the heading — group
@@ -1103,7 +1072,7 @@ fn report_ssd_release(
 /// inferred from a large number.
 fn report_card_release(
     out: &mut impl Write,
-    cards: &[(String, eject::Effort)],
+    cards: &[Released],
     elapsed: Duration,
     budget_spent: bool,
 ) -> io::Result<()> {
@@ -1116,30 +1085,16 @@ fn report_card_release(
     // one needs a hand*, which is true, while the line beneath still says nothing was ever
     // written to it. A badge that could only ever be green would be the check-that-cannot-fail
     // `REVIEWING.md` warns about.
-    let released = cards.iter().filter(|(_, e)| e.outcome.is_ejected()).count();
+    let down = ejected(cards);
     writeln!(out)?;
-    writeln!(
-        out,
-        "    {:<pad$}{}",
-        "Cards",
-        step_badge(released == cards.len()),
-        pad = badge_pad(4)
-    )?;
-    for (label, effort) in cards {
+    writeln!(out, "{}", badged("Cards", SUBSECTION, down == cards.len()))?;
+    for Released { label, effort } in cards {
         // **The same effort suffix the SSD rows carry, and it is here to build a sample.**
         // A card that took sixteen asks over eleven minutes and one that got lucky on its
         // second look identical without it — which is exactly the question this project could
         // not answer about its only long release. Printed on the card rows for evidence
         // rather than for the operator, who has nothing to do with the number either way.
-        let asked = if effort.attempts > 1 {
-            format!(
-                " after {} attempts over {}",
-                effort.attempts,
-                duration(effort.waited)
-            )
-        } else {
-            String::new()
-        };
+        let asked = effort_suffix(effort);
 
         match &effort.outcome {
             // A card comes *out*; an SSD gets *unplugged*. Same event, different next action.
@@ -1167,7 +1122,7 @@ fn report_card_release(
     // origin with the SSD line above, so the larger of the two is the answer to "how long to
     // put all five to bed" — which Terry asked to keep, just not at the cost of the number
     // that matters.
-    let down = cards.iter().filter(|(_, e)| e.outcome.is_ejected()).count();
+    //
     // Indented under `Cards`, same as the SSD half — see the note there.
     writeln!(out)?;
     if down == cards.len() {
@@ -1177,11 +1132,7 @@ fn report_card_release(
             duration(elapsed)
         )?;
     } else {
-        let stuck: Vec<&str> = cards
-            .iter()
-            .filter(|(_, e)| !e.outcome.is_ejected())
-            .map(|(label, _)| label.as_str())
-            .collect();
+        let stuck = labels(cards, |o| !o.is_ejected());
 
         // **Declared rather than inferred from a large number.** Terry asked for the budget
         // case to say so: a reader who sees `90m 00s` should not have to work out whether that
@@ -1214,7 +1165,7 @@ fn report_card_release(
     // than the reader itself. Naming the consequence here is what turns a mystery at the next
     // offload into an expected chore — and pre-flight refuses anyway, so a forgotten replug
     // costs ten seconds rather than a night.
-    if cards.iter().any(|(_, e)| e.outcome.is_ejected()) {
+    if down > 0 {
         writeln!(out)?;
         writeln!(
             out,
@@ -1246,13 +1197,7 @@ fn report_unhook_gate(
     never_ran: bool,
 ) -> io::Result<()> {
     writeln!(out)?;
-    writeln!(
-        out,
-        "    {:<pad$}{}",
-        "Safe to Unhook",
-        step_badge(clean),
-        pad = badge_pad(4)
-    )?;
+    writeln!(out, "{}", badged("Safe to Unhook", SUBSECTION, clean))?;
 
     if never_ran {
         // **Says why, and MUST NOT say what the verdict says.** Decision 14 reserves the
@@ -1268,6 +1213,23 @@ fn report_unhook_gate(
     }
 
     Ok(())
+}
+
+/// What an eject cost, as a suffix for its row — empty when it cost nothing.
+///
+/// A device that powered down on the first ask should read as cleanly as it behaved. When
+/// Windows did make the run work for it, that is worth printing: decision 22 can only be tuned
+/// from real numbers, and these are the only ones a run produces.
+fn effort_suffix(effort: &eject::Effort) -> String {
+    if effort.attempts > 1 {
+        format!(
+            " after {} attempts over {}",
+            effort.attempts,
+            duration(effort.waited)
+        )
+    } else {
+        String::new()
+    }
 }
 
 /// The report's duration format, for **prose**: `5m 0s`, `15m 12s`.
@@ -2269,12 +2231,7 @@ fn report_passes(outcome: &pipeline::Outcome) {
     // rather than phases in their own right, and `progress.rs` sets that convention — two for a
     // phase, one for a pass — which the live bars already follow.
     println!();
-    println!(
-        "    {:<pad$}{}",
-        "Writing",
-        step_badge(written_through == all),
-        pad = badge_pad(4)
-    );
+    println!("{}", badged("Writing", SUBSECTION, written_through == all));
     println!(
         "        {} · {}/{}",
         titled(written_through),
@@ -2283,10 +2240,8 @@ fn report_passes(outcome: &pipeline::Outcome) {
     );
     println!();
     println!(
-        "    {:<pad$}{}",
-        "Verifying",
-        step_badge(verified_through == all),
-        pad = badge_pad(4)
+        "{}",
+        badged("Verifying", SUBSECTION, verified_through == all)
     );
     println!(
         "        {} · {}/{}",
@@ -2332,10 +2287,21 @@ fn step_badge(clean: bool) -> String {
 /// signal and belongs in a straight line.**
 const BADGE_COLUMN: usize = 19;
 
-/// The label width for a heading at `indent`, so its badge lands on [`BADGE_COLUMN`].
-fn badge_pad(indent: usize) -> usize {
-    BADGE_COLUMN.saturating_sub(indent)
+/// A heading at `indent` with its badge on [`BADGE_COLUMN`].
+///
+/// One function, so the indent a heading is printed at and the indent its padding is computed
+/// from cannot be two different numbers at a call site.
+fn badged(name: &str, indent: usize, clean: bool) -> String {
+    format!(
+        "{:indent$}{name:<pad$}{}",
+        "",
+        step_badge(clean),
+        pad = BADGE_COLUMN.saturating_sub(indent)
+    )
 }
+
+/// The indent of a heading under a phase: `Writing`, `Travel SSDs`, `Safe to Unhook`.
+const SUBSECTION: usize = offload::progress::PASS;
 
 /// A phase heading carrying its badge — and **the badge reaches a captured log too**.
 ///
@@ -2351,22 +2317,16 @@ fn badge_pad(indent: usize) -> usize {
 /// absent.**
 #[must_use]
 fn badged_heading(name: &str, indent: usize, erased: bool, clean: bool) -> String {
-    let badge = step_badge(clean);
     println!();
 
     if !erased {
-        return format!("   {badge}");
+        return format!("   {}", step_badge(clean));
     }
 
     if indent == offload::progress::PHASE {
         println!();
     }
-    println!(
-        "{:indent$}{:<pad$}{badge}",
-        "",
-        name,
-        pad = badge_pad(indent)
-    );
+    println!("{}", badged(name, indent, clean));
     String::new()
 }
 
@@ -2726,22 +2686,18 @@ mod tests {
     }
 
     /// 677 s is 11 m 17 s — the one long card release this project has actually observed.
-    fn card(label: &str, outcome: eject::Outcome, attempts: u32) -> (String, eject::Effort) {
-        (
-            label.to_owned(),
-            eject::Effort {
+    fn card(label: &str, outcome: eject::Outcome, attempts: u32) -> Released {
+        Released {
+            label: label.to_owned(),
+            effort: eject::Effort {
                 outcome,
                 attempts,
                 waited: Duration::from_secs(677),
             },
-        )
+        }
     }
 
-    fn render_cards(
-        items: &[(String, eject::Effort)],
-        elapsed: Duration,
-        budget_spent: bool,
-    ) -> String {
+    fn render_cards(items: &[Released], elapsed: Duration, budget_spent: bool) -> String {
         let mut out = Vec::new();
         report_card_release(&mut out, items, elapsed, budget_spent).expect("writing to a Vec");
         String::from_utf8(out).expect("the report is UTF-8")
@@ -2930,7 +2886,7 @@ mod tests {
 
     /// Goes through [`everything_released`] rather than asserting on a hand-built flag, so these
     /// exercise the rule the report actually uses.
-    fn render_gate(released: Option<&[Released]>, cards: &[(String, eject::Effort)]) -> String {
+    fn render_gate(released: Option<&[Released]>, cards: &[Released]) -> String {
         let mut out = Vec::new();
         let clean = everything_released(released, cards);
         report_unhook_gate(&mut out, clean, released.is_none(), released.is_none())
