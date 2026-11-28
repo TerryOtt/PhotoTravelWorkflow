@@ -295,12 +295,12 @@ fn gate(source: &Card, other: &Card) -> Result<()> {
 
 /// Card-relative path to size, for every `*.CR3` on a card.
 fn listing(card: &Card) -> Result<BTreeMap<PathBuf, u64>> {
-    let root = card.dcim.parent().unwrap_or(&card.dcim).to_path_buf();
+    let root = card.dcim.parent().unwrap_or(&card.dcim);
 
     let mut listing = BTreeMap::new();
 
     for file in cr3_files(&card.dcim)? {
-        let relative = file.strip_prefix(&root).unwrap_or(&file).to_path_buf();
+        let relative = file.strip_prefix(root).unwrap_or(&file).to_path_buf();
         let size = std::fs::metadata(&file)
             .with_context(|| format!("sizing {}", file.display()))?
             .len();
@@ -323,13 +323,12 @@ pub fn phase2(
 ) -> Result<Rig> {
     let survey = destinations::survey_against(config, volumes);
 
-    let undeclared: Vec<&destinations::Missing> = survey
+    let undeclared = survey
         .missing
         .iter()
-        .filter(|missing| !without.contains(&missing.label))
-        .collect();
+        .find(|missing| !without.contains(&missing.label));
 
-    if let Some(missing) = undeclared.first() {
+    if let Some(missing) = undeclared {
         bail!(
             "DESTINATION MISSING — {} ({}).\n\n\
              Plug it in, or re-run with --without {} and re-run the night when it returns.\n\
@@ -352,8 +351,8 @@ pub fn phase2(
         );
     }
 
+    let needed = (needed_bytes as f64 * CAPACITY_MARGIN) as u64;
     for resolved in &survey.found {
-        let needed = (needed_bytes as f64 * CAPACITY_MARGIN) as u64;
         if resolved.volume.free_bytes < needed {
             // GiB, matching the free-space column this refusal sends the operator to check
             // and matching File Explorer, which is where he will actually go look. A refusal
