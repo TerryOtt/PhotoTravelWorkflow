@@ -315,26 +315,17 @@ impl Progress {
                 if let Ok(mut drawn) = drawn.lock() {
                     drawn.push(bar.clone());
                 }
-                Bar {
-                    bar: Some(bar),
-                    plain: None,
-                }
+                Bar(Tracker::Live(bar))
             }
-            Self::Lines => Bar {
-                bar: None,
-                plain: Some(Plain {
-                    prefix: prefix.to_owned(),
-                    indent: indent + STEP,
-                    len,
-                    position: Cell::new(0),
-                    reported: Cell::new(0),
-                    message: RefCell::new(String::new()),
-                }),
-            },
-            Self::Silent => Bar {
-                bar: None,
-                plain: None,
-            },
+            Self::Lines => Bar(Tracker::Plain(Plain {
+                prefix: prefix.to_owned(),
+                indent: indent + STEP,
+                len,
+                position: Cell::new(0),
+                reported: Cell::new(0),
+                message: RefCell::new(String::new()),
+            })),
+            Self::Silent => Bar(Tracker::Silent),
         }
     }
 }
@@ -359,9 +350,14 @@ pub struct Section {
 /// Owned by the thread that advances it — one per destination in phase 3 — so the interior
 /// mutability below needs no lock.
 #[derive(Debug)]
-pub struct Bar {
-    bar: Option<ProgressBar>,
-    plain: Option<Plain>,
+pub struct Bar(Tracker);
+
+/// What a [`Bar`] drives: one variant per [`Progress`] mode, so a bar is in exactly one.
+#[derive(Debug)]
+enum Tracker {
+    Live(ProgressBar),
+    Plain(Plain),
+    Silent,
 }
 
 #[derive(Debug)]
@@ -374,35 +370,54 @@ struct Plain {
     message: RefCell<String>,
 }
 
-impl Bar {
-    /// Advance one step.
-    pub fn inc(&self) {
-        if let Some(bar) = &self.bar {
-            bar.inc(1);
-        }
-
-        let Some(plain) = &self.plain else { return };
-
-        let position = plain.position.get() + 1;
-        plain.position.set(position);
+impl Plain {
+    fn inc(&self) {
+        let position = self.position.get() + 1;
+        self.position.set(position);
 
         // Ceiling division, so a day with fewer frames than `UPDATES_PER_PASS` still steps by
         // at least one and cannot divide by zero.
-        let step = plain.len.div_ceil(UPDATES_PER_PASS).max(1);
-        if position - plain.reported.get() >= step || position == plain.len {
-            plain.reported.set(position);
-            // Same columns and the same formatting as the bars, so a log and a terminal
-            // describe one run rather than looking like two tools.
-            let indent = plain.indent;
-            println!(
-                "{:indent$}{:<8} {:>6}/{:<6} {:>6} {}",
-                "",
-                plain.prefix,
-                crate::human::count(position),
-                crate::human::count(plain.len),
-                crate::human::percent(position, plain.len),
-                plain.message.borrow()
-            );
+        let step = self.len.div_ceil(UPDATES_PER_PASS).max(1);
+        if position - self.reported.get() >= step || position == self.len {
+            self.reported.set(position);
+            self.print(position);
+        }
+    }
+
+    /// The log gets a closing line so a captured run and a watched one end the same way.
+    /// Position is forced to `len` for the case where a pass ends early.
+    fn finish(&self) {
+        let repeat = closing_line_would_repeat(self.reported.get(), self.len);
+        self.position.set(self.len);
+        self.reported.set(self.len);
+        if !repeat {
+            self.print(self.len);
+        }
+    }
+
+    /// One row. Same columns and the same formatting as the bars, so a log and a terminal
+    /// describe one run rather than looking like two tools.
+    fn print(&self, position: usize) {
+        let indent = self.indent;
+        println!(
+            "{:indent$}{:<8} {:>6}/{:<6} {:>6} {}",
+            "",
+            self.prefix,
+            crate::human::count(position),
+            crate::human::count(self.len),
+            crate::human::percent(position, self.len),
+            self.message.borrow()
+        );
+    }
+}
+
+impl Bar {
+    /// Advance one step.
+    pub fn inc(&self) {
+        match &self.0 {
+            Tracker::Live(bar) => bar.inc(1),
+            Tracker::Plain(plain) => plain.inc(),
+            Tracker::Silent => {}
         }
     }
 
@@ -414,18 +429,17 @@ impl Bar {
     /// thing that says which pass a line belongs to. Same information, put where each mode
     /// needs it.
     pub fn set_pass(&self, pass: &str) {
-        if let Some(plain) = &self.plain {
+        if let Tracker::Plain(plain) = &self.0 {
             pass.clone_into(&mut plain.message.borrow_mut());
         }
     }
 
     /// What this pass is doing, shown beside the count.
     pub fn set_message(&self, message: &str) {
-        if let Some(bar) = &self.bar {
-            bar.set_message(message.to_owned());
-        }
-        if let Some(plain) = &self.plain {
-            message.clone_into(&mut plain.message.borrow_mut());
+        match &self.0 {
+            Tracker::Live(bar) => bar.set_message(message.to_owned()),
+            Tracker::Plain(plain) => message.clone_into(&mut plain.message.borrow_mut()),
+            Tracker::Silent => {}
         }
     }
 
@@ -434,12 +448,13 @@ impl Bar {
     /// The write and verify passes are different work at different rates, so one tracker
     /// running to `2N` would move at two speeds and mean neither.
     pub fn restart(&self) {
-        if let Some(bar) = &self.bar {
-            bar.set_position(0);
-        }
-        if let Some(plain) = &self.plain {
-            plain.position.set(0);
-            plain.reported.set(0);
+        match &self.0 {
+            Tracker::Live(bar) => bar.set_position(0),
+            Tracker::Plain(plain) => {
+                plain.position.set(0);
+                plain.reported.set(0);
+            }
+            Tracker::Silent => {}
         }
     }
 
@@ -457,32 +472,13 @@ impl Bar {
     /// heading says it twice. Phases 4 and 5 have no heading and set their own message, which
     /// survives untouched — this method deliberately does not overwrite it.
     pub fn finish(&self) {
-        if let Some(bar) = &self.bar {
+        match &self.0 {
             // `finish` rather than `finish_and_clear`: fills the bar to `len` and leaves it
             // drawn. `MultiProgress` keeps redrawing it and adds later phases' bars below,
             // so the screen accumulates a record of the run rather than replacing itself.
-            bar.finish();
-        }
-        if let Some(plain) = &self.plain {
-            // The log gets a closing line so a captured run and a watched one end the same
-            // way. Position is forced to `len` for the case where a pass ends early.
-            let repeat = closing_line_would_repeat(plain.reported.get(), plain.len);
-            plain.position.set(plain.len);
-            plain.reported.set(plain.len);
-            if repeat {
-                return;
-            }
-
-            let indent = plain.indent;
-            println!(
-                "{:indent$}{:<8} {:>6}/{:<6} {:>6} {}",
-                "",
-                plain.prefix,
-                crate::human::count(plain.len),
-                crate::human::count(plain.len),
-                crate::human::percent(plain.len, plain.len),
-                plain.message.borrow()
-            );
+            Tracker::Live(bar) => bar.finish(),
+            Tracker::Plain(plain) => plain.finish(),
+            Tracker::Silent => {}
         }
     }
 }
