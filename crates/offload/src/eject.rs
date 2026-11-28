@@ -50,11 +50,12 @@ use anyhow::{Context, Result, anyhow};
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
     CM_Get_Parent, CM_Request_Device_EjectW, CR_SUCCESS, PNP_VETO_TYPE,
 };
-use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Foundation::{GENERIC_READ, GENERIC_WRITE, HANDLE};
+use windows::Win32::Storage::FileSystem::{FILE_SHARE_READ, FILE_SHARE_WRITE};
 use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Ioctl::{FSCTL_DISMOUNT_VOLUME, FSCTL_LOCK_VOLUME};
 
-use crate::storage::{Device, Volume, size_u32};
+use crate::storage::{self, Device, Volume, size_u32};
 
 /// Lock is retried for this long. Defender finishing with a few hundred freshly written
 /// gigabytes is the case this exists for, and it is measured in seconds rather than
@@ -280,12 +281,9 @@ fn missing_volume(error: &anyhow::Error) -> bool {
 /// the *lock*, not the open, is what has to win exclusivity — failing the open instead would
 /// report the wrong thing entirely.
 fn open_for_control(path: &str) -> Result<std::fs::File> {
-    const GENERIC_READ_WRITE: u32 = 0x8000_0000 | 0x4000_0000;
-    const FILE_SHARE_READ_WRITE: u32 = 0x0000_0001 | 0x0000_0002;
-
     Ok(std::fs::OpenOptions::new()
-        .access_mode(GENERIC_READ_WRITE)
-        .share_mode(FILE_SHARE_READ_WRITE)
+        .access_mode((GENERIC_READ | GENERIC_WRITE).0)
+        .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE).0)
         .open(path)?)
 }
 
@@ -734,9 +732,9 @@ struct Refusal {
 /// which disk number it is, and take the devnode of the one that matches.
 fn devnode_for_disk(disk_number: u32) -> Result<u32> {
     use windows::Win32::Devices::DeviceAndDriverInstallation::{
-        DIGCF_DEVICEINTERFACE, DIGCF_PRESENT, SP_DEVICE_INTERFACE_DATA, SP_DEVINFO_DATA,
-        SetupDiDestroyDeviceInfoList, SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW,
-        SetupDiGetDeviceInterfaceDetailW,
+        DIGCF_DEVICEINTERFACE, DIGCF_PRESENT, SP_DEVICE_INTERFACE_DATA,
+        SP_DEVICE_INTERFACE_DETAIL_DATA_W, SP_DEVINFO_DATA, SetupDiDestroyDeviceInfoList,
+        SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW, SetupDiGetDeviceInterfaceDetailW,
     };
     use windows::Win32::System::Ioctl::GUID_DEVINTERFACE_DISK;
 
@@ -794,15 +792,13 @@ fn devnode_for_disk(disk_number: u32) -> Result<u32> {
         }
 
         let mut buffer = vec![0u8; needed as usize];
-        let detail = buffer.as_mut_ptr().cast::<
-            windows::Win32::Devices::DeviceAndDriverInstallation::SP_DEVICE_INTERFACE_DETAIL_DATA_W,
-        >();
+        let detail = buffer
+            .as_mut_ptr()
+            .cast::<SP_DEVICE_INTERFACE_DETAIL_DATA_W>();
         // SAFETY: `buffer` is at least `needed` bytes and 4-aligned by `Vec<u8>`'s
         // allocation; `cbSize` is the header size the API expects, not the buffer size.
         unsafe {
-            (*detail).cbSize = size_u32::<
-                windows::Win32::Devices::DeviceAndDriverInstallation::SP_DEVICE_INTERFACE_DETAIL_DATA_W,
-            >();
+            (*detail).cbSize = size_u32::<SP_DEVICE_INTERFACE_DETAIL_DATA_W>();
         }
 
         let mut info = SP_DEVINFO_DATA {
@@ -826,8 +822,13 @@ fn devnode_for_disk(disk_number: u32) -> Result<u32> {
             continue;
         }
 
-        // SAFETY: `DevicePath` is a NUL-terminated wide string inside `buffer`.
-        let path = unsafe { widestring_at(std::ptr::addr_of!((*detail).DevicePath).cast()) };
+        // `DevicePath` runs from its field offset to the end of `buffer`, NUL-terminated. Decoded
+        // out of the bytes the call filled, so the read is bounded by the buffer rather than by
+        // trusting the terminator through a raw pointer.
+        let tail = &buffer[std::mem::offset_of!(SP_DEVICE_INTERFACE_DETAIL_DATA_W, DevicePath)..];
+        let (pairs, _) = tail.as_chunks::<2>();
+        let units: Vec<u16> = pairs.iter().map(|&pair| u16::from_le_bytes(pair)).collect();
+        let path = storage::wide_to_string(&units);
 
         if disk_number_of(Path::new(&path)).is_ok_and(|number| number == disk_number) {
             found = Some(info.DevInst);
@@ -841,49 +842,14 @@ fn devnode_for_disk(disk_number: u32) -> Result<u32> {
     found.ok_or_else(|| anyhow!("no present disk device reports disk number {disk_number}"))
 }
 
-/// Read a NUL-terminated wide string.
-///
-/// # Safety
-///
-/// `ptr` must point at a NUL-terminated UTF-16 sequence.
-unsafe fn widestring_at(ptr: *const u16) -> String {
-    let mut length = 0;
-    // SAFETY: the caller guarantees a NUL terminator, which bounds this walk.
-    while unsafe { *ptr.add(length) } != 0 {
-        length += 1;
-    }
-    // SAFETY: `length` units are initialized, per the walk above.
-    String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(ptr, length) })
-}
-
 /// Which physical disk a device interface path belongs to.
 fn disk_number_of(path: &Path) -> Result<u32> {
-    use windows::Win32::System::Ioctl::{IOCTL_STORAGE_GET_DEVICE_NUMBER, STORAGE_DEVICE_NUMBER};
-
     let file = std::fs::OpenOptions::new()
         .access_mode(0)
-        .share_mode(0x0000_0001 | 0x0000_0002)
+        .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE).0)
         .open(path)?;
 
-    let mut number = STORAGE_DEVICE_NUMBER::default();
-    let mut returned = 0u32;
-
-    // SAFETY: the output buffer is a correctly sized, correctly aligned
-    // `STORAGE_DEVICE_NUMBER`, which is what this control code writes.
-    unsafe {
-        DeviceIoControl(
-            HANDLE(file.as_raw_handle()),
-            IOCTL_STORAGE_GET_DEVICE_NUMBER,
-            None,
-            0,
-            Some(std::ptr::from_mut(&mut number).cast()),
-            size_u32::<STORAGE_DEVICE_NUMBER>(),
-            Some(&raw mut returned),
-            None,
-        )
-    }?;
-
-    Ok(number.DeviceNumber)
+    storage::disk_number(HANDLE(file.as_raw_handle()))
 }
 
 /// The retry's branching, which is the only part of this module that can be tested without
