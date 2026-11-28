@@ -747,6 +747,11 @@ shape of it:
 
 ## After a trip
 
+**On the way home, one copy goes in every bag** (Terry, 2026-11-28): one travel drive in each
+checked bag, one in the sling, and the laptop's copy in the backpack. The photos then survive
+the loss of any bag but the last one. It is the N+1 rule applied to luggage. Outbound the drives
+are blank, so this applies only homeward.
+
 **Copy one of the four to the NAS, then edit on the desktop from there.** Which copy is
 whichever is easiest to reach — an SSD out of the safe, or the laptop's. They are
 interchangeable by construction, and `offload verify <path>` will say so about any of
