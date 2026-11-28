@@ -347,11 +347,7 @@ fn mount_points(guid_path: &str) -> Vec<PathBuf> {
     // SAFETY: `name` is NUL-terminated and outlives the call; `buffer` is valid for its
     // length, and `needed` receives the length actually required.
     let queried = unsafe {
-        GetVolumePathNamesForVolumeNameW(
-            PCWSTR(name.as_ptr()),
-            Some(&mut buffer),
-            std::ptr::from_mut(&mut needed),
-        )
+        GetVolumePathNamesForVolumeNameW(PCWSTR(name.as_ptr()), Some(&mut buffer), &raw mut needed)
     };
 
     if queried.is_err() {

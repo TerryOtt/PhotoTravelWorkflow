@@ -42,7 +42,6 @@ fn main() {
         .map(|entry| entry.path())
         .filter(|path| {
             path.extension()
-                .and_then(|e| e.to_str())
                 .is_some_and(|e| e.eq_ignore_ascii_case("cr3"))
         })
         .collect();

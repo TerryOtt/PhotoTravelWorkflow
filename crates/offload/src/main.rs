@@ -800,7 +800,7 @@ const PREPARE: eject::Prepare = eject::Prepare::FirstAttemptOnly;
 /// identical vetoes a minute apart is a wall of text that hides the interesting case, and a veto
 /// that changes shape mid-fight is the whole open question about what holds a card. That is how
 /// `PNP_VETO_TYPE(5)` was ever seen at all.
-fn watch_attempt(label: &str) -> impl FnMut(eject::Attempt<'_>) + '_ {
+fn watch_attempt(label: &str) -> impl FnMut(eject::Attempt<'_>) {
     let mut said: Option<String> = None;
 
     move |attempt| {
@@ -1991,7 +1991,7 @@ fn geotag_tree(
 fn raw_files(root: &Path) -> Result<Vec<(PathBuf, RawFormat)>> {
     let mut found: Vec<(PathBuf, RawFormat)> = walkdir::WalkDir::new(root)
         .into_iter()
-        .filter_map(std::result::Result::ok)
+        .filter_map(Result::ok)
         .filter(|entry| entry.file_type().is_file())
         .filter_map(|entry| {
             let path = entry.into_path();
@@ -2027,7 +2027,6 @@ fn expand_tracks(given: &[PathBuf]) -> Result<Vec<PathBuf>> {
                     .map(|entry| entry.path())
                     .filter(|path| {
                         path.extension()
-                            .and_then(|extension| extension.to_str())
                             .is_some_and(|extension| extension.eq_ignore_ascii_case("gpx"))
                     }),
             );

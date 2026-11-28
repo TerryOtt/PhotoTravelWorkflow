@@ -251,7 +251,6 @@ fn check_folder(folder: &Path, unreadable: &mut Vec<(PathBuf, String)>) -> Resul
 
         let is_raw = Path::new(&name)
             .extension()
-            .and_then(|e| e.to_str())
             .is_some_and(|e| e.eq_ignore_ascii_case("cr3"));
 
         if is_raw && !recorded.contains(&name.as_str()) {
