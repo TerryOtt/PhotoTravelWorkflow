@@ -295,12 +295,12 @@ fn gate(source: &Card, other: &Card) -> Result<()> {
 
 /// Card-relative path to size, for every `*.CR3` on a card.
 fn listing(card: &Card) -> Result<BTreeMap<PathBuf, u64>> {
-    let root = card.dcim.parent().unwrap_or(&card.dcim).to_path_buf();
+    let root = card.dcim.parent().unwrap_or(&card.dcim);
 
     let mut listing = BTreeMap::new();
 
     for file in cr3_files(&card.dcim)? {
-        let relative = file.strip_prefix(&root).unwrap_or(&file).to_path_buf();
+        let relative = file.strip_prefix(root).unwrap_or(&file).to_path_buf();
         let size = std::fs::metadata(&file)
             .with_context(|| format!("sizing {}", file.display()))?
             .len();
