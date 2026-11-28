@@ -16,7 +16,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use offload::hash::{hex, sha256};
-use offload::pipeline::{self, Destination, Source};
+use offload::pipeline::{self, Destination, Source, SourceRole};
 use offload::runlog::{self, RunLog};
 use tempfile::TempDir;
 
@@ -26,7 +26,7 @@ const RUN_ID: &str = "2026-08-03T18-22-04";
 /// played and the volume serial observed at pre-flight — never a card type,
 /// which the tool cannot know.
 const SOURCE: Source<'static> = Source {
-    role: "primary",
+    role: SourceRole::Primary,
     volume_serial: "A4E2-91CC",
 };
 

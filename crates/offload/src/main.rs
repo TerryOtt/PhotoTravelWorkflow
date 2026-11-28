@@ -487,8 +487,12 @@ fn exit_code(
 /// premise measured rather than assumed — the two are unambiguous, near 65 ms against
 /// UHS-II's 240 ms. A declared single-source run cannot know which type survived, so it
 /// records the card rather than guessing at it.
-fn source_role(plan: &preflight::Preflight) -> &'static str {
-    if plan.cards.agreed { PRIMARY } else { SOLE }
+fn source_role(plan: &preflight::Preflight) -> pipeline::SourceRole {
+    if plan.cards.agreed {
+        pipeline::SourceRole::Primary
+    } else {
+        pipeline::SourceRole::Sole
+    }
 }
 
 /// One destination's eject result, kept with its label for the verdict.
@@ -502,27 +506,13 @@ struct Released {
 /// report uses for every *size*. Rates against a link stay decimal; see [`offload::human`].
 const GIB: f64 = (1u64 << 30) as f64;
 
-/// The card phase 3 read from, **as recorded on disk**.
+/// The roles, capitalized, **for the screen only**.
 ///
-/// The manifest and the run log carry this verbatim as `source_card`, which `verify` reads
-/// years later — decision 28 makes changing the spelling a schema change. Lowercase, and it
-/// stays lowercase however the screen chooses to render it.
-const PRIMARY: &str = "primary";
-
-/// The only card there was, under `--allow-single-source` (decision 7). Also on disk.
-///
-/// Distinct from [`PRIMARY`] because the record must not imply a second card existed:
-/// `waived` corroboration and a sole source are the same night, and a reader years later
-/// should be able to see that from either field.
-const SOLE: &str = "sole";
-
-/// The same roles, capitalized, **for the screen only**.
-///
-/// **The split is not cosmetic.** [`PRIMARY`] and [`SOLE`] are written into the manifest and
-/// the run log; these three are written to a terminal. Capitalizing the screen ones lines the
-/// cards up with the destination labels printed beside them; capitalizing the stored ones
-/// would be a schema change under decision 28, silently invalidating every archive written
-/// before it.
+/// **The split is not cosmetic.** [`pipeline::SourceRole::recorded`] is what is written into
+/// the manifest and the run log; these three are written to a terminal. Capitalizing the screen
+/// ones lines the cards up with the destination labels printed beside them; capitalizing the
+/// stored ones would be a schema change under decision 28, silently invalidating every archive
+/// written before it.
 ///
 /// **There is deliberately no stored counterpart to [`SECONDARY_LABEL`]**, and its absence is
 /// the tell: only the *source* card's role is ever recorded, and the second card is by
