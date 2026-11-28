@@ -1233,7 +1233,7 @@ needs the same check against its own track, which is now possible and cheap.
 > until the corpus validates, which is exactly what decision 30 said before any of this started.
 
 **Opened 2026-08-07: the precondition is met and nobody had noticed.** `CLAUDE.md` said
-retirement *"cannot happen until phase 5 works."* **Phase 5 works** — `main.rs:316` calls
+retirement *"cannot happen until phase 5 works."* **Phase 5 works** — `offload()` in `main.rs` calls
 `geotag_phase` → `phase5::run` on the ordinary run path, and `DESIGN.md`'s *Where this stands*
 lists it wired and running.
 

@@ -582,7 +582,7 @@ there by hand, or the tool Terry actually travels with keeps the bug.** That end
 30 retires RawGeotag into `offload geotag`. **Until it does, treat the duplication as live.**
 
 > **Its precondition is now met, established 2026-08-07.** This used to read *"which cannot
-> happen until phase 5 works"*. Phase 5 **does** work — `main.rs:316` calls `geotag_phase`,
+> happen until phase 5 works"*. Phase 5 **does** work — `offload()` in `main.rs` calls `geotag_phase`,
 > which calls `phase5::run`, on the ordinary run path, and *Where this stands* lists it as wired
 > and running. **So decision 30 is unblocked and the duplication is now open by choice rather
 > than by dependency.** Tracked in [`docs/BACKLOG.md`](docs/BACKLOG.md).
