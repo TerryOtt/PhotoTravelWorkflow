@@ -491,9 +491,12 @@ restructuring, the rule at the top of this file applies: skip it and travel with
 
 **The shape that worked on 2026-11-28:**
 
-- **Two independent reviewers from different, current models**, each on `crates/offload/` in
-  its own worktree, each opening themed PRs that can merge on their own. Two models catch
-  different things, and the overlap shows which findings are real.
+- **The reviewers MUST be the top two model tiers, each at its latest version, on high
+  effort** (standing order, Terry, 2026-11-28). On that date that meant `Fable/high` and
+  `Opus/high`. The names carry no version on purpose: without one, a name means the latest. Each
+  reviews `crates/offload/` independently in its own worktree and opens themed PRs that can merge
+  on their own. Two models catch different things, and the overlap shows which findings are
+  real.
 - **Claude, as dev lead, holds every merge**: a diff read against the brief, the clearer of
   two overlapping fixes, and green CI before a squash merge.
 - **The brief, which is the part to reuse.** In scope: modern idioms and std APIs, tech debt,
