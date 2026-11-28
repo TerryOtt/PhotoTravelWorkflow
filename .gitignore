@@ -21,6 +21,9 @@ $RECYCLE.BIN/
 # Claude Code per-machine settings
 .claude/settings.local.json
 
+# Worktrees the Agent tool creates for isolated reviewers; each is a throwaway checkout
+.claude/worktrees/
+
 # The measured-run sentinel (docs/FULL-RUN.md). It describes one night's procedure state —
 # which step was reached, what has already been established — so it is per-machine and
 # transient by nature. AGENTS.md's first rule keys on its presence.

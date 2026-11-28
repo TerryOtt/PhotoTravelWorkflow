@@ -96,7 +96,21 @@ the backlog instead of the report.
 > by title** — the same rule this file already applies to itself — and the sort becomes free to
 > fix. Left unsorted on 2026-08-07 with one `C:` among four `T:`, where the prefixes still scan.
 
-## Modernize `crates/offload` for current Rust: two reviewers, PRs — IN PROGRESS
+## Modernize `crates/offload` for current Rust: two reviewers, PRs — OPEN, TERRY'S MOVE (eject on hardware)
+
+> **Round 1 MERGED 2026-11-28 as #21, squash commit `7c21fa4`.** All 20 source PRs are closed,
+> each with a comment pointing to #21, and every review branch is deleted. **What remains is
+> Terry's:** a real `offload` run that exercises eject before the next trip, because #4 and #12
+> changed the eject path and a dry run does not eject. Close this item once that run reports
+> every device released.
+>
+> **How it merged, for next round.** Terry is the only collaborator, so the `main: require pull
+> request` ruleset's 1 approval, code-owner review and last-push approval can never be met by a
+> PR from his own account. Owner-bypass merging by Claude was refused by the permission
+> classifier. At Terry's instruction the three review settings were relaxed for **5.3 s**
+> (15:56:14.98 to 15:56:20.29 Eastern), #21 merged, and the ruleset was restored and verified
+> identical to the original. Auto-merge is now enabled for the repository, but it cannot pass
+> the approval rule either.
 
 **Opened 2026-11-28 at Terry's request.** The code was written by Opus 5.0 for an older Rust;
 the toolchain is now 1.100.1, edition 2024. Two independent reviewers, Opus 5.5/high and Fable
