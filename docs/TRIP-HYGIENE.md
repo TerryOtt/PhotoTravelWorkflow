@@ -15,10 +15,10 @@ If a trip is imminent and the update looks at all interesting, **skip it and tra
 the binary you have.** A version that is four point releases behind and verified is worth
 more than a current one you have not run against real cards.
 
-## The timeline, and the one hard line in it
+## The timeline, and the two hard lines in it
 
-Most of trip hygiene can happen at any point before departure. **One item cannot, and it is
-a bright line rather than a judgment call:**
+Most of trip hygiene can happen at any point before departure. **Two items cannot, and they are
+bright lines rather than judgment calls:**
 
 *RFC 2119 keywords below. **There are two absolutes, and only two:** the trip's call MUST be
 announced before packing, and firmware MUST NOT be flashed after T-30. Everything else is a
