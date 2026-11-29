@@ -172,6 +172,18 @@ downgraded**.
 > Off (1 reboots left)*. Afterwards it reads *Protection On*. No recovery prompt appeared on
 > 2026-11-28, despite the Secure Boot database change.
 
+**Skipped 2026-11-28: CalDigit Element 5 64.1 → 71.71.** The changelog in CalDigit's updater
+(`CalDigit-TBT-Firmware-Updater-v7.5.zip`) lists one fix for 71.71, intermittent monitor
+flicker, and this hub drives no display. 64.1's fix, link stability with Thunderbolt 5 hosts,
+is the one that applies, and it is installed. **Revisit only if a later release names a fix
+for storage or USB.**
+
+> **CalDigit's ReadMe says to run Intel's Thunderbolt Software Installer first, and this rig
+> MUST NOT.** The laptop runs Windows' own USB4 stack (`USB4 Host Router (Microsoft)`).
+> Intel's package installs the older Thunderbolt 3 driver model, which would change the
+> stack the rig was verified on. The bundle also carries every earlier E5 image (61.1, 62.1,
+> 64.1), so CalDigit's updater is the way back if a flash goes wrong.
+
 **Two things make it tractable.** Vendor tools that read the device and self-check are the
 reliable path — Dell Command Update, Seagate Toolkit, Kingston SSD Manager, OWC's utility.
 And **when contacting a vendor, lead with the symptom rather than the request**: a precise,

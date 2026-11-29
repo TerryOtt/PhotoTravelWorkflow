@@ -257,7 +257,7 @@ OWC on PCIe.
 
 | Device | Installed | Current, per vendor |
 |---|---|---|
-| CalDigit Element 5, Thunderbolt | 64.1 | **71.71** (2026-09-29, monitor and USB stability). Windows updater `CalDigit-TBT-Firmware-Updater-v7.5.zip`; no checksum, no Windows procedure published |
+| CalDigit Element 5, Thunderbolt | 64.1 | 71.71 (2026-09-29). **Skipped**: its changelog's only item is monitor flicker, and this hub drives no display. Recorded in `TRIP-HYGIENE.md` |
 | CalDigit Element 5, USB PD | not readable from Windows | 3808 (2025-08-19) |
 | OWC Express 1M2 | 42.29 | no firmware exists (OWC) |
 | WD_BLACK SN850X, in the OWC | 624361WD | needs WD Dashboard |
