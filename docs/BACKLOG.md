@@ -264,6 +264,7 @@ the CFexpress card flash once its reader arrives, and the backup readers.
 | WD_BLACK SN850X, in the OWC | 624361WD | **Current**, per SanDisk Dashboard 5.3.2.4, which sees the drive through the enclosure. Health 100 %, Gen4 ×4 link |
 | SanDisk Extreme Pro V2, 4 TB | 1087 | **Current.** The model is in SanDisk's list for the unexpected-disconnect fault, but SanDisk's serial lookup says this unit is not impacted and up to date. Recorded in `TRIP-HYGIENE.md` |
 | WD My Passport SSD, 4 TB | 2067 | **Current**, by the same lookup |
+| Kingston SNV2S2000G, laptop C: (boot) | SBM02103 | **Skipped by rule**: one firmware slot and no symptom (`TRIP-HYGIENE.md`). Not checked against Kingston |
 | Lexar NM790, laptop D: | V4.0.4 | **Current**, per Lexar DiskMaster 1.1.8. Health good, PCIe 4.0 ×4 |
 | ProGrade PG04 CFexpress reader (Thunderbolt 3) | 20.0 | **Current by definition**: discontinued, and ProGrade publishes no firmware for it |
 | SD reader (Genesys Logic, USB `05E3:0764`) | 3000 | No vendor updater exists for a generic reader |
