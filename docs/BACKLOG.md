@@ -252,9 +252,20 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 
 **Firmware (`T_pre02`) — IN PROGRESS.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and
-the 2023 Secure Boot certificate is in the firmware database. **Not yet verified on 1.35.0:** that
-the rig enumerates (E5 on the left TB4 port, OWC on PCIe). Still to check: E5 hub, the four SSDs,
-the card readers, the R5. The Wi-Fi and Bluetooth drivers DCU offered are a separate pass, after
+the 2023 Secure Boot certificate is in the firmware database. The rig enumerates on 1.35.0, with the
+OWC on PCIe.
+
+| Device | Installed | Current, per vendor |
+|---|---|---|
+| CalDigit Element 5, Thunderbolt | 64.1 | **71.71** (2026-09-29, monitor and USB stability). Windows updater `CalDigit-TBT-Firmware-Updater-v7.5.zip`; no checksum, no Windows procedure published |
+| CalDigit Element 5, USB PD | not readable from Windows | 3808 (2025-08-19) |
+| OWC Express 1M2 | 42.29 | no firmware exists (OWC) |
+| WD_BLACK SN850X, in the OWC | 624361WD | needs WD Dashboard |
+| SanDisk Extreme Pro V2 | 1087 | needs SanDisk's V2 updater, which reports whether current |
+| WD My Passport SSD | 2067 | same updater |
+| Lexar NM790, laptop D: | V4.0.4 | needs Lexar's tool |
+| Card readers | not yet enumerated | — |
+| Canon R5 | 2.2.1 | 2.2.1 per two secondary sources; confirm on Canon's page | The Wi-Fi and Bluetooth drivers DCU offered are a separate pass, after
 the BIOS has settled.
 
 **Proposed, not yet approved:** a line in `TRIP-HYGIENE.md` making *a calendar event at T-30 or
