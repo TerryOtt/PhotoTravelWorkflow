@@ -162,6 +162,16 @@ installed took minutes while establishing what is *current* mostly failed:
 needed a vendor tool or a human. Plan an hour, not ten minutes, and do not treat a web page as
 authoritative — it was wrong on the first device tried.
 
+**Updated 2026-11-28: Dell BIOS 1.34.0 → 1.35.0**, through Dell Command Update. It is a
+security-only release that adds the 2023 Secure Boot certificates, and **it cannot be
+downgraded**.
+
+> **A BIOS flash on this laptop goes through a BitLocker suspension, because BitLocker uses TPM
+> and PIN.** DCU suspends it for one reboot. Before that reboot, the recovery key MUST be
+> reachable from another device, and `manage-bde -status C:` (elevated) SHOULD read *Protection
+> Off (1 reboots left)*. Afterwards it reads *Protection On*. No recovery prompt appeared on
+> 2026-11-28, despite the Secure Boot database change.
+
 **Two things make it tractable.** Vendor tools that read the device and self-check are the
 reliable path — Dell Command Update, Seagate Toolkit, Kingston SSD Manager, OWC's utility.
 And **when contacting a vendor, lead with the symptom rather than the request**: a precise,
