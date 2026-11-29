@@ -250,6 +250,15 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 `TRIP-HYGIENE.md` gives. The four-SSD config is already restored. Still carried over: set
 `gpx_dir` to the new trip's folder.
 
+**Firmware (`T_pre02`) — IN PROGRESS.** Laptop BIOS 1.34.0 → 1.35.0 installed through Dell
+Command Update 2026-11-28 and **awaiting the restart that applies it**. It is a security-only
+release (DSA-2026-373), adds the 2023 Secure Boot certificates, and **cannot be downgraded**. DCU
+suspended BitLocker for the flash; the recovery key is in Terry's password manager. **After the
+restart:** confirm `Get-CimInstance Win32_BIOS` reports 1.35.0, BitLocker is back on, and the rig
+enumerates (E5 on the left TB4 port, OWC on PCIe). Still to check: E5 hub, the four SSDs, the card
+readers, the R5. The Wi-Fi and Bluetooth drivers DCU offered are a separate pass, after the BIOS
+has settled.
+
 **Proposed, not yet approved:** a line in `TRIP-HYGIENE.md` making *a calendar event at T-30 or
 earlier, created when the trip is booked* part of the routine.
 
