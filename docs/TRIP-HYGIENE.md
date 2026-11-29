@@ -195,6 +195,11 @@ which replaced WD Dashboard when WD's flash business became Sandisk. It sees the
 through the OWC enclosure. Its *Tools → Check for Updates* is the check; the bell icon on its
 overview page is advertising.
 
+**Vendor tools are installed for the pass and removed after it.** SanDisk Dashboard and
+Lexar DiskMaster were uninstalled on 2026-11-28: one runs a background service and serves
+ads, the other is unsigned and runs elevated. **Dell Command Update stays installed**,
+because it carries the BIOS and driver updates.
+
 **Checked 2026-11-28: the Kingston NV2 boot drive (SBM02103) has no published update.**
 Kingston's page (`kingston.com/en/support/technical/ksm-firmware-update`) lists firmware by
 build prefix, and the NV2 entries stop at `ELFK`, `SBJ0`, `SBI0` and `SBK0`. **Read the prefix,
