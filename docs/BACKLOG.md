@@ -260,7 +260,7 @@ OWC on PCIe.
 | CalDigit Element 5, Thunderbolt | **71.71**, flashed 2026-11-28 from 64.1 | **Current.** Survives a cold power cycle, and the whole rig enumerates through it. Not yet verified: the desk monitor |
 | CalDigit Element 5, USB PD | not readable from Windows | 3808 (2025-08-19) |
 | OWC Express 1M2 | 42.29 | no firmware exists (OWC) |
-| WD_BLACK SN850X, in the OWC | 624361WD | needs WD Dashboard |
+| WD_BLACK SN850X, in the OWC | 624361WD | **Current**, per SanDisk Dashboard 5.3.2.4, which sees the drive through the enclosure. Health 100 %, Gen4 ×4 link |
 | SanDisk Extreme Pro V2, 4 TB | 1087 | **Current.** The model is in SanDisk's list for the unexpected-disconnect fault, but SanDisk's serial lookup says this unit is not impacted and up to date. Recorded in `TRIP-HYGIENE.md` |
 | WD My Passport SSD, 4 TB | 2067 | **Current**, by the same lookup |
 | Lexar NM790, laptop D: | V4.0.4 | needs Lexar's tool |

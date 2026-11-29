@@ -190,6 +190,11 @@ flicker. **It applies: at home the E5 drives the desk monitor**, so a hub is nev
 > stack the rig was verified on. The bundle also carries every earlier E5 image (61.1, 62.1,
 > 64.1), so CalDigit's updater is the way back if a flash goes wrong.
 
+**Checked 2026-11-28: WD_BLACK SN850X (624361WD) is current**, per **SanDisk Dashboard**,
+which replaced WD Dashboard when WD's flash business became Sandisk. It sees the drive
+through the OWC enclosure. Its *Tools → Check for Updates* is the check; the bell icon on its
+overview page is advertising.
+
 **Checked 2026-11-28: SanDisk Extreme Pro V2 (1087) and WD My Passport SSD (2067) are
 current.** Both models are on SanDisk's list for a firmware fault that disconnects the drive
 unexpectedly. SanDisk's serial lookup (`support-en.sandisk.com/app/firmwareupdate`) says
