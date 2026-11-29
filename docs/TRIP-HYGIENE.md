@@ -195,6 +195,9 @@ which replaced WD Dashboard when WD's flash business became Sandisk. It sees the
 through the OWC enclosure. Its *Tools → Check for Updates* is the check; the bell icon on its
 overview page is advertising.
 
+**Checked 2026-11-28: Lexar NM790 (V4.0.4) is current**, per Lexar DiskMaster 1.1.8
+(*Firmware upgrade → Check for updates*). Its installer is **unsigned**.
+
 **Checked 2026-11-28: SanDisk Extreme Pro V2 (1087) and WD My Passport SSD (2067) are
 current.** Both models are on SanDisk's list for a firmware fault that disconnects the drive
 unexpectedly. SanDisk's serial lookup (`support-en.sandisk.com/app/firmwareupdate`) says

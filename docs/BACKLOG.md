@@ -253,7 +253,8 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 **Firmware (`T_pre02`) — IN PROGRESS.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and
 the 2023 Secure Boot certificate is in the firmware database. The rig enumerates on 1.35.0, with the
-OWC on PCIe.
+OWC on PCIe. **Every device is checked; three things remain:** the desk monitor through the E5,
+the CFexpress card flash once its reader arrives, and the backup readers.
 
 | Device | Installed | Current, per vendor |
 |---|---|---|
@@ -263,7 +264,7 @@ OWC on PCIe.
 | WD_BLACK SN850X, in the OWC | 624361WD | **Current**, per SanDisk Dashboard 5.3.2.4, which sees the drive through the enclosure. Health 100 %, Gen4 ×4 link |
 | SanDisk Extreme Pro V2, 4 TB | 1087 | **Current.** The model is in SanDisk's list for the unexpected-disconnect fault, but SanDisk's serial lookup says this unit is not impacted and up to date. Recorded in `TRIP-HYGIENE.md` |
 | WD My Passport SSD, 4 TB | 2067 | **Current**, by the same lookup |
-| Lexar NM790, laptop D: | V4.0.4 | needs Lexar's tool |
+| Lexar NM790, laptop D: | V4.0.4 | **Current**, per Lexar DiskMaster 1.1.8. Health good, PCIe 4.0 ×4 |
 | ProGrade PG04 CFexpress reader (Thunderbolt 3) | 20.0 | **Current by definition**: discontinued, and ProGrade publishes no firmware for it |
 | SD reader (Genesys Logic, USB `05E3:0764`) | 3000 | No vendor updater exists for a generic reader |
 | Angelbird AV PRO CFexpress SE card | **AVX2.15** | **Behind**: Angelbird lists AVX2.30 (2025-11), stability and data-recovery improvements. **Its updater needs an Angelbird or RED reader, and Terry owns neither.** Angelbird's Performance CFexpress B reader (USB4, 40 Gb/s) **ordered 2026-11-28, due 2026-11-30**; their tool supports it from v1.8.0. Then: card on NVMe through the E5, flash to AVX2.30, re-read the firmware, test frame in the R5. The flash MUST land before T-30 |
