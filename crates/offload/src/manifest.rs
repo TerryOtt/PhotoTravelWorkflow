@@ -330,7 +330,7 @@ pub fn update(
 /// deleted while losing the only evidence of why.
 #[derive(Debug, Clone)]
 pub struct Outcome {
-    /// The file name as the manifest holds it — a bare `1402Z_0001.CR3`, not a path.
+    /// The file name as the manifest holds it — a bare `140215Z_0001.CR3`, not a path.
     pub name: String,
     pub corroborated: Corroborated,
     /// Present only for a confirmed mismatch, which is what turns the entry into a

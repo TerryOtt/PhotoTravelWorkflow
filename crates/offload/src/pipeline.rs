@@ -127,7 +127,7 @@ impl Outcome {
 pub struct Ingested {
     /// Relative to the card root, e.g. `DCIM/100CANON/_50A0001.CR3`.
     pub card_relative: PathBuf,
-    /// Relative to each destination root, e.g. `2022/2022-09-27/1402Z_0001.CR3`.
+    /// Relative to each destination root, e.g. `2022/2022-09-27/140215Z_0001.CR3`.
     pub destination_relative: PathBuf,
     /// The canonical hash, taken from the source card's bytes in phase 3.
     pub sha256: Digest32,
@@ -440,7 +440,7 @@ fn place(destination: &Destination, photo: &Photo) -> Result<Placed> {
             });
         }
 
-        // Two distinct photos sharing a basename within one minute. Pathological, and
+        // Two distinct photos sharing a basename within one second. Pathological, and
         // this branch should effectively never fire.
         let name = relative
             .file_name()

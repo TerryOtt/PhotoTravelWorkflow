@@ -491,17 +491,17 @@ Output filenames prefix the UTC time of capture to the camera's sequence number.
 is already carried by the directory, so only the time of day is needed:
 
 ```
-2026\2026-08-03\1422Z_0001.CR3
-2026\2026-08-03\1422Z_0001.xmp
+2026\2026-08-03\142237Z_0001.CR3
+2026\2026-08-03\142237Z_0001.xmp
 ```
 
-**Only the sequence number is kept** — `_50A0001.CR3` becomes `1422Z_0001.CR3`. The rest
+**Only the sequence number is kept** — `_50A0001.CR3` becomes `142237Z_0001.CR3`. The rest
 of the camera's stem is the body prefix, and with the fleet fixed at one R5
 (`CONOPS.md`) it is the same three characters on every frame ever shot: it distinguishes
 nothing and costs four characters in every filename in the archive, forever. The
 separator is this tool's rather than borrowed from the camera's leading underscore, so
 the name reads the same way for either shape Canon writes — `IMG_1234.CR3` becomes
-`1422Z_1234.CR3` and not `1422ZIMG_1234.CR3`. All trailing digits are taken rather than a
+`142237Z_1234.CR3` and not `142237ZIMG_1234.CR3`. All trailing digits are taken rather than a
 fixed four, so a longer counter cannot silently collide; a stem with no trailing digits
 keeps the whole stem, which no camera should produce and which still beats an empty
 sequence.
@@ -526,16 +526,22 @@ twice, or a crashed run re-offloaded, produces the same name every time.
 
 It also sorts in shooting order, which the camera's bare filename does not: after a
 mid-day format resets the counter, afternoon `_50A0001` was shot after morning
-`_50A3999`. Minute resolution suffices for that ordering, because within any single
-minute the camera's counter is monotonic, so ties break correctly on the sequence number.
+`_50A3999`. Within any single second the camera's counter is monotonic, so ties break
+correctly on the sequence number.
+
+**The time is to the second for the reader, not for the sort.** Minutes would order the
+archive just as well, and the name carried minutes until 2026-11-29. Terry changed it:
+*"we're getting into like three digits of shots per minute."* At burst rates one minute holds
+a hundred frames or more under one prefix, so the time stops telling frames apart for a
+person reading the folder. To the second, each prefix covers a handful at most.
 
 **Collision handling reduces to one content check.** Two different photos taken in
-different minutes now get different names, so the mid-day-format collision that motivated
+different seconds get different names, so the mid-day-format collision that motivated
 a rename scheme largely disappears. What remains is the re-offload case, where the same
 photo is ingested twice and yields an identical name:
 
 - **Same SHA256** — already ingested. **Skip.**
-- **Different SHA256** — two distinct photos sharing a basename within one minute.
+- **Different SHA256** — two distinct photos sharing a basename within one second.
   Pathological but not impossible; append `_001`. This branch should effectively never
   fire.
 
@@ -546,7 +552,11 @@ Phase 3 computes it before writing anyway, so the check is free.
 **Historical files keep their existing names.** Renaming already-imported raws on disk
 breaks the Lightroom catalog's links to them; a migration, if ever wanted, has to be
 driven from inside Lightroom rather than by this tool. New offloads use the new scheme
-and the archive is mixed by design.
+and the archive is mixed by design. Frames landed before 2026-11-29 carry `HHMMZ`.
+
+**A trip MUST run on one naming scheme from start to finish.** The skip rule needs the same
+name holding the same hash, so a card offloaded under one scheme and again under another
+lands every frame twice instead of skipping it. A naming change ships between trips.
 
 ### 6. Destinations are identified by hardware, not drive letter
 
@@ -1045,7 +1055,7 @@ has to rewrite a manifest spanning years.
     ],
     "files": [
       {
-        "name": "1422Z_0001.CR3",
+        "name": "142237Z_0001.CR3",
         "status": "present",
         "sha256": "9f2b...",
         "bytes": 47185920,
@@ -1288,7 +1298,7 @@ about already settled.
   Eject           SSD-A ✓ · SSD-B ✓ · SSD-C ✓
 
   !  1 file deleted from all four copies — source mismatch
-     1611Z_2087.CR3 → _runs\2026-08-03T18-22-04\quarantine\
+     161104Z_2087.CR3 → _runs\2026-08-03T18-22-04\quarantine\
 
   I/O          bytes        rate
     read        337 GB    1,113 MB/s
@@ -2034,7 +2044,7 @@ the verdict, and this is the same principle one level down).
    Cheap to exercise: flip one byte in a fixture and confirm the file is tombstoned and
    quarantined rather than silently dropped or wrongly kept.
 2. **The naming function.** Pure, trivially testable, and it decides where irreplaceable
-   files land: UTC date foldering, the `HHMMZ` prefix, and skip-on-identical-hash.
+   files land: UTC date foldering, the `HHMMSSZ` prefix, and skip-on-identical-hash.
 3. **One end-to-end happy path** against real CR3 fixtures — two synthetic cards, four
    temporary destinations, four identical trees out.
 4. **`verify` against a committed schema-1 manifest fixture.** The one test aimed at a
@@ -3439,7 +3449,7 @@ a decision about tonight rather than a fact about it.
 
 **What it does not buy, stated so the case is not oversold.** The naming scheme looked like a
 second victim — decision 5 drops the body prefix precisely because *the fleet is fixed at one
-R5*, so two bodies would collide on `HHMMZ_NNNN`. They do not: decision 5's hash check already
+R5*, so two bodies would collide on `HHMMSSZ_NNNN`. They do not: decision 5's hash check already
 resolves that to a `_001` suffix correctly. Two bodies make that branch less pathological, not
 wrong. The dual-slot half of the contract is likewise already caught, by decision 27's gate.
 **One genuine early warning, not a correctness hole being plugged.**

@@ -15,7 +15,7 @@ use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
 
-/// `2026/2026-08-03/1422Z_0001.CR3` — the path a photo takes inside every
+/// `2026/2026-08-03/142237Z_0001.CR3` — the path a photo takes inside every
 /// destination root.
 ///
 /// **The two-level shape is not arbitrary and is not free to change** (decision 31): it
@@ -29,10 +29,11 @@ use chrono::{DateTime, Utc};
 /// logic survives this far). Only the time of day goes in the file name, because the
 /// date is already carried by the directory.
 ///
-/// Minute resolution is deliberate and sufficient: it restores shooting order that the
-/// camera's bare counter loses when a mid-day format resets it, and within any single
-/// minute the counter is still monotonic, so ties break correctly on the sequence
-/// number that `prefixed_name` keeps.
+/// The time restores shooting order that the camera's bare counter loses when a mid-day
+/// format resets it. **It is to the second for the reader, not for the sort**: at burst
+/// rates a minute holds a hundred frames or more, and one prefix shared by all of them
+/// stops telling frames apart. Within any single second the counter is still monotonic,
+/// so ties break correctly on the sequence number that `prefixed_name` keeps.
 pub fn destination_path(captured: DateTime<Utc>, source_file_name: &str) -> PathBuf {
     let year = captured.format("%Y");
     let day = captured.format("%Y-%m-%d");
@@ -42,18 +43,18 @@ pub fn destination_path(captured: DateTime<Utc>, source_file_name: &str) -> Path
         .join(prefixed_name(captured, source_file_name))
 }
 
-/// `_50A0001.CR3` -> `1422Z_0001.CR3`.
+/// `_50A0001.CR3` -> `142237Z_0001.CR3`.
 ///
-/// **`HHMMZ`, an underscore of ours, and the camera's sequence number — nothing else.**
+/// **`HHMMSSZ`, an underscore of ours, and the camera's sequence number — nothing else.**
 /// The rest of the camera's stem is the body prefix, and with the fleet fixed at one R5
 /// (`CONOPS.md`) it is the same three characters on every frame ever shot: it
 /// distinguishes nothing and costs four characters in every filename in the archive.
 /// The sequence number is the part that carries information, because it is what breaks
-/// ties within a minute.
+/// ties within a second of a burst.
 ///
 /// The separator is ours rather than borrowed from the camera, which is what makes this
-/// readable for any body: `IMG_1234.CR3` becomes `1422Z_1234.CR3` and not
-/// `1422ZIMG_1234.CR3`.
+/// readable for any body: `IMG_1234.CR3` becomes `142237Z_1234.CR3` and not
+/// `142237ZIMG_1234.CR3`.
 ///
 /// The extension is carried through untouched, uppercase `.CR3` included, so the
 /// archive stays consistent with everything already in it and with any filesystem that
@@ -67,8 +68,8 @@ fn prefixed_name(captured: DateTime<Utc>, source_file_name: &str) -> String {
     let sequence = sequence_number(stem);
 
     match extension {
-        Some(extension) => format!("{}Z_{sequence}.{extension}", captured.format("%H%M")),
-        None => format!("{}Z_{sequence}", captured.format("%H%M")),
+        Some(extension) => format!("{}Z_{sequence}.{extension}", captured.format("%H%M%S")),
+        None => format!("{}Z_{sequence}", captured.format("%H%M%S")),
     }
 }
 
@@ -80,7 +81,7 @@ fn prefixed_name(captured: DateTime<Utc>, source_file_name: &str) -> String {
 ///
 /// **A stem with no trailing digits keeps the whole stem instead.** That case should not
 /// occur — every camera numbers its files — but the alternative to a fallback is an
-/// empty sequence, which would name every such frame in a minute identically and push
+/// empty sequence, which would name every such frame in a second identically and push
 /// two distinct photos onto decision 5's collision path for no reason. Losing the
 /// tidiness on a file nobody expects is the cheaper failure.
 fn sequence_number(stem: &str) -> &str {
@@ -110,12 +111,12 @@ pub fn unfiled_path(run_id: &str, source_file_name: &str) -> PathBuf {
         .join(source_file_name)
 }
 
-/// `1422Z_0001.CR3` -> `1422Z_0001_001.CR3`, decision 5's escape hatch for two
-/// genuinely different photos that share a sequence number within one minute.
+/// `142237Z_0001.CR3` -> `142237Z_0001_001.CR3`, decision 5's escape hatch for two
+/// genuinely different photos that share a sequence number within one second.
 ///
 /// Pathological rather than impossible, and it should effectively never fire — the
 /// mid-day-format collision that once motivated a whole rename scheme cannot reach it,
-/// because two photos taken in different minutes now get different names anyway.
+/// because two photos taken in different seconds get different names anyway.
 pub fn with_collision_suffix(name: &str, nth: u32) -> String {
     match name.rsplit_once('.') {
         Some((stem, extension)) => format!("{stem}_{nth:03}.{extension}"),
@@ -137,29 +138,29 @@ mod tests {
             destination_path(captured, "_50A0001.CR3"),
             PathBuf::from("2026")
                 .join("2026-08-03")
-                .join("1422Z_0001.CR3")
+                .join("142237Z_0001.CR3")
         );
     }
 
     /// Every stem shape, in one table. The body prefix is dropped and the separator is ours, so
     /// the name reads the same way whichever of Canon's two shapes the camera writes — the case
-    /// the previous scheme got ugly on, producing `1422ZIMG_1234.CR3`.
+    /// the previous scheme got ugly on, producing `142237ZIMG_1234.CR3`.
     #[test]
     fn the_sequence_number_is_all_trailing_digits_or_else_the_whole_stem() {
         let captured = "2026-08-03T14:22:37Z".parse::<DateTime<Utc>>().unwrap();
 
         for (stem, expected) in [
-            ("_50A0001", "1422Z_0001.CR3"),
-            ("IMG_0001", "1422Z_0001.CR3"),
-            ("_MG_0001", "1422Z_0001.CR3"),
-            ("100_0001", "1422Z_0001.CR3"),
+            ("_50A0001", "142237Z_0001.CR3"),
+            ("IMG_0001", "142237Z_0001.CR3"),
+            ("_MG_0001", "142237Z_0001.CR3"),
+            ("100_0001", "142237Z_0001.CR3"),
             // All the trailing digits, not the last four: a five-digit counter must not
             // collide two frames onto one name.
-            ("ABC12345", "1422Z_12345.CR3"),
+            ("ABC12345", "142237Z_12345.CR3"),
             // No trailing digits keeps the whole stem, because an empty sequence would name
-            // every such frame in a minute alike.
-            ("SCAN", "1422Z_SCAN.CR3"),
-            ("IMG_0001A", "1422Z_IMG_0001A.CR3"),
+            // every such frame in a second alike.
+            ("SCAN", "142237Z_SCAN.CR3"),
+            ("IMG_0001A", "142237Z_IMG_0001A.CR3"),
         ] {
             assert_eq!(
                 prefixed_name(captured, &format!("{stem}.CR3")),
@@ -189,43 +190,52 @@ mod tests {
             destination_path(before, "_50A0001.CR3"),
             PathBuf::from("2026")
                 .join("2026-08-03")
-                .join("2358Z_0001.CR3")
+                .join("235800Z_0001.CR3")
         );
         assert_eq!(
             destination_path(after, "_50A0002.CR3"),
             PathBuf::from("2026")
                 .join("2026-08-04")
-                .join("0001Z_0002.CR3")
+                .join("000100Z_0002.CR3")
         );
     }
 
-    /// Midnight and noon in the same day, because a `%H%M` that used a 12-hour clock
+    /// Midnight and noon in the same day, because a `%H%M%S` that used a 12-hour clock
     /// would pass every other test here and silently collide two frames twelve hours
-    /// apart.
+    /// apart. The last second of the day pins the seconds field at its top.
     #[test]
-    fn the_time_prefix_is_a_24_hour_clock_and_always_four_digits() {
+    fn the_time_prefix_is_a_24_hour_clock_and_always_six_digits() {
         let midnight = "2026-08-03T00:00:00Z".parse::<DateTime<Utc>>().unwrap();
         let noon = "2026-08-03T12:00:00Z".parse::<DateTime<Utc>>().unwrap();
-        let evening = "2026-08-03T23:59:00Z".parse::<DateTime<Utc>>().unwrap();
+        let last = "2026-08-03T23:59:59Z".parse::<DateTime<Utc>>().unwrap();
 
-        assert_eq!(prefixed_name(midnight, "_50A0001.CR3"), "0000Z_0001.CR3");
-        assert_eq!(prefixed_name(noon, "_50A0001.CR3"), "1200Z_0001.CR3");
-        assert_eq!(prefixed_name(evening, "_50A0001.CR3"), "2359Z_0001.CR3");
+        assert_eq!(prefixed_name(midnight, "_50A0001.CR3"), "000000Z_0001.CR3");
+        assert_eq!(prefixed_name(noon, "_50A0001.CR3"), "120000Z_0001.CR3");
+        assert_eq!(prefixed_name(last, "_50A0001.CR3"), "235959Z_0001.CR3");
     }
 
-    /// Seconds are deliberately absent from the name. Two frames in the same minute
-    /// therefore collide by design, and the camera's monotonic counter is what orders
-    /// them — which is the property that makes minute resolution sufficient.
+    /// The reason the name carries seconds: two frames at either end of one minute read as
+    /// different times, rather than sharing one prefix with every frame shot in between.
     #[test]
-    fn frames_in_one_minute_share_a_prefix_and_are_ordered_by_the_camera_counter() {
+    fn frames_in_different_seconds_of_one_minute_get_different_prefixes() {
         let early = "2026-08-03T14:22:01Z".parse::<DateTime<Utc>>().unwrap();
         let late = "2026-08-03T14:22:59Z".parse::<DateTime<Utc>>().unwrap();
 
-        let first = prefixed_name(early, "_50A0001.CR3");
-        let second = prefixed_name(late, "_50A0002.CR3");
+        assert_eq!(prefixed_name(early, "_50A0001.CR3"), "142201Z_0001.CR3");
+        assert_eq!(prefixed_name(late, "_50A0002.CR3"), "142259Z_0002.CR3");
+    }
 
-        assert_eq!(first, "1422Z_0001.CR3");
-        assert_eq!(second, "1422Z_0002.CR3");
+    /// The R5 shoots several frames a second, so a burst shares a prefix, and the camera's
+    /// monotonic counter is what orders it.
+    #[test]
+    fn frames_in_one_second_share_a_prefix_and_are_ordered_by_the_camera_counter() {
+        let captured = "2026-08-03T14:22:37Z".parse::<DateTime<Utc>>().unwrap();
+
+        let first = prefixed_name(captured, "_50A0001.CR3");
+        let second = prefixed_name(captured, "_50A0002.CR3");
+
+        assert_eq!(first, "142237Z_0001.CR3");
+        assert_eq!(second, "142237Z_0002.CR3");
         assert!(first < second, "the counter has to break the tie");
     }
 
@@ -278,9 +288,9 @@ mod tests {
     #[test]
     fn the_collision_suffix_goes_before_the_extension() {
         for (name, nth, expected) in [
-            ("1422Z_0001.CR3", 1, "1422Z_0001_001.CR3"),
-            ("1422Z_0001.CR3", 42, "1422Z_0001_042.CR3"),
-            ("1422Z_50A.0001.CR3", 1, "1422Z_50A.0001_001.CR3"),
+            ("142237Z_0001.CR3", 1, "142237Z_0001_001.CR3"),
+            ("142237Z_0001.CR3", 42, "142237Z_0001_042.CR3"),
+            ("142237Z_50A.0001.CR3", 1, "142237Z_50A.0001_001.CR3"),
             ("NOEXTENSION", 1, "NOEXTENSION_001"),
         ] {
             assert_eq!(with_collision_suffix(name, nth), expected, "{name}");

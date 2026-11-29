@@ -343,7 +343,12 @@ corrected to `D:\Travel` and the `body` key added; the trip's config is saved as
 this trip is done on the PTW Process board: the NAS copies were hash-verified, the offsite jobs
 started, and the trip is imported into Lightroom.
 
-## Filenames to second resolution: `HHMMSSZ_NNNN` — OPEN
+## Filenames to second resolution: `HHMMSSZ_NNNN` — CLOSED 2026-11-29
+
+**Shipped 2026-11-29**: `naming.rs` formats `%H%M%S`, decision 5 carries the reason and the
+one-scheme-per-trip rule, and the tests pin six digits, a burst sharing a second, and two
+ends of one minute reading apart. Test data in other modules keeps minute names on
+purpose: those tests treat a name as opaque, and the archive holds both shapes.
 
 **Terry, 2026-11-29: offloaded filenames carry the capture time to the minute (`1422Z_0001.CR3`)
 and MUST carry it to the second (`142233Z_0001.CR3`).** This reverses part of decision 5, which

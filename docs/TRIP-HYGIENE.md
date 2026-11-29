@@ -313,8 +313,8 @@ looks like a fix, the menu now reads `+00:00`, and every frame on the trip is an
 in a way nothing downstream can detect.
 
 **The zero-tooling version of the important half**, if Claude is not to hand: put the card
-in and run `offload --dry-run`. Output names are `HHMMZ_NNNN.CR3` derived from UTC, so the
-printed filename *is* the camera's derived UTC — compare it against the instant you noted.
+in and run `offload --dry-run`. Output names are `HHMMSSZ_NNNN.CR3` derived from UTC, so the
+printed filename *is* the camera's derived UTC, to the second — compare it against the instant you noted.
 That does not show the offset, so it does not distinguish the two rows above, but it
 catches the row that cannot be caught later.
 
