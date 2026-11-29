@@ -195,6 +195,12 @@ which replaced WD Dashboard when WD's flash business became Sandisk. It sees the
 through the OWC enclosure. Its *Tools → Check for Updates* is the check; the bell icon on its
 overview page is advertising.
 
+**Checked 2026-11-28: the Kingston NV2 boot drive (SBM02103) has no published update.**
+Kingston's page (`kingston.com/en/support/technical/ksm-firmware-update`) lists firmware by
+build prefix, and the NV2 entries stop at `ELFK`, `SBJ0`, `SBI0` and `SBK0`. **Read the prefix,
+not the model name**: the NV2 has shipped with several controllers, and an update for another
+build does not apply.
+
 **Checked 2026-11-28: Lexar NM790 (V4.0.4) is current**, per Lexar DiskMaster 1.1.8
 (*Firmware upgrade → Check for updates*). Its installer is **unsigned**.
 
