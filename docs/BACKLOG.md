@@ -347,8 +347,11 @@ started, and the trip is imported into Lightroom.
 
 **Terry, 2026-11-29: offloaded filenames carry the capture time to the minute (`1422Z_0001.CR3`)
 and MUST carry it to the second (`142233Z_0001.CR3`).** This reverses part of decision 5, which
-argued that minutes suffice for ordering. **The reason for the change is not yet recorded**, and
-decision 5 MUST carry it when it is amended.
+argued that minutes suffice for ordering. **The reason is legibility, not ordering**, and
+decision 5 MUST carry it when it is amended. Terry: *"we're getting into like three digits of
+shots per minute."* At burst rates one minute holds a hundred frames or more under one
+prefix, so the time stops telling frames apart for a person reading the folder. To the
+second, each prefix covers a handful at most.
 
 What the change touches, and what it must not break:
 
