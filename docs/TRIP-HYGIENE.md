@@ -213,6 +213,16 @@ reproducible bug report is worth more to them, and to you, than "is there an upd
 > that is the T-30 rule's own logic: a bricked enclosure means ordering a part while everything
 > else works; a bricked boot drive takes down the machine that runs trip hygiene.
 
+**A CFexpress card behind the PG04 reports a blank `FirmwareVersion`**, but its firmware is in
+its hardware ID, which needs no elevation:
+
+```powershell
+$d = Get-PnpDevice -PresentOnly -Class DiskDrive | Where-Object FriendlyName -match 'CFexpress'
+(Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName DEVPKEY_Device_HardwareIds).Data[0]
+```
+
+On 2026-11-28 that read `..._AV_PRO_CFexpress_SE_AVX2.15`.
+
 **One trap that will send you hunting the wrong thing: an enclosure that has fallen back to
 USB does not enumerate as a router at all.** It has no firmware property to read and simply
 appears absent from that list — so confirm `BusType` reads **NVMe** before concluding
