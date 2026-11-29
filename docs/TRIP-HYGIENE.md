@@ -172,10 +172,17 @@ downgraded**.
 > Off (1 reboots left)*. Afterwards it reads *Protection On*. No recovery prompt appeared on
 > 2026-11-28, despite the Secure Boot database change.
 
-**CalDigit Element 5: 64.1 installed, 71.71 current.** The changelog in CalDigit's updater
-(`CalDigit-TBT-Firmware-Updater-v7.5.zip`) lists one fix for 71.71, intermittent monitor
+**Updated 2026-11-28: CalDigit Element 5 64.1 → 71.71**, with CalDigit's updater
+(`CalDigit-TBT-Firmware-Updater-v7.5.zip`). Its changelog lists one fix, intermittent monitor
 flicker. **It applies: at home the E5 drives the desk monitor**, so a hub is never
 "storage only" just because the offload uses it that way.
+
+> **The flash, as it went.** Everything was off the hub except the laptop, including the USB
+> Ethernet adapter, so that the hub's own restart could not drop the network. The updater
+> found the hub, took `Element5-Hub\v71.71\CalDigit_Element5_Hub_71.71.bin`, and finished in
+> a few minutes with no replug. **Its confirmation screen reads the file as *71.01*, and
+> that is correct**: each E5 image is the TS5's Thunderbolt firmware plus about 440 bytes of
+> hub settings. Windows reports CalDigit's label, 71.71, afterwards.
 
 > **CalDigit's ReadMe says to run Intel's Thunderbolt Software Installer first, and this rig
 > MUST NOT.** The laptop runs Windows' own USB4 stack (`USB4 Host Router (Microsoft)`).

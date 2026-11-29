@@ -257,7 +257,7 @@ OWC on PCIe.
 
 | Device | Installed | Current, per vendor |
 |---|---|---|
-| CalDigit Element 5, Thunderbolt | 64.1 | **71.71** (2026-09-29), a monitor-flicker fix. **To flash**: the E5 drives the desk monitor at home. Updater downloaded and signature-checked; see `TRIP-HYGIENE.md` |
+| CalDigit Element 5, Thunderbolt | **71.71**, flashed 2026-11-28 from 64.1 | **Current.** Not yet verified: the rig enumerating through it, and the desk monitor |
 | CalDigit Element 5, USB PD | not readable from Windows | 3808 (2025-08-19) |
 | OWC Express 1M2 | 42.29 | no firmware exists (OWC) |
 | WD_BLACK SN850X, in the OWC | 624361WD | needs WD Dashboard |
