@@ -343,6 +343,26 @@ corrected to `D:\Travel` and the `body` key added; the trip's config is saved as
 this trip is done on the PTW Process board: the NAS copies were hash-verified, the offsite jobs
 started, and the trip is imported into Lightroom.
 
+## Filenames to second resolution: `HHMMSSZ_NNNN` — OPEN
+
+**Terry, 2026-11-29: offloaded filenames carry the capture time to the minute (`1422Z_0001.CR3`)
+and MUST carry it to the second (`142233Z_0001.CR3`).** This reverses part of decision 5, which
+argued that minutes suffice for ordering. **The reason for the change is not yet recorded**, and
+decision 5 MUST carry it when it is amended.
+
+What the change touches, and what it must not break:
+
+- **Decision 5 and the code that builds the name**, plus the XMP sidecar, which shares the
+  stem, and every test and doc example that spells a name.
+- **Ordering still needs the sequence number.** The R5 shoots several frames a second, so two
+  frames can share a second, and the counter breaks the tie, as it does within a minute today.
+- **A re-offload across the change would duplicate, not skip.** The collision rule skips a
+  frame only when the same name holds the same hash, and a frame landed under its minute name
+  gets a new second name. So the change MUST NOT ship between two offloads of the same card,
+  and a trip MUST run on one naming scheme from start to finish.
+- **The archive stays mixed by design**, as decision 5 already says: earlier names are never
+  rewritten, because Lightroom's catalog links to them.
+
 ## Pre-flight cannot see tracks in subfolders, and never says whether tracks cover the frames — OPEN
 
 **Found on the last trip.** `preflight::gpx_tracks` reads only the top level of `gpx_dir`. Terry files
