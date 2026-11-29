@@ -261,8 +261,8 @@ OWC on PCIe.
 | CalDigit Element 5, USB PD | not readable from Windows | 3808 (2025-08-19) |
 | OWC Express 1M2 | 42.29 | no firmware exists (OWC) |
 | WD_BLACK SN850X, in the OWC | 624361WD | needs WD Dashboard |
-| SanDisk Extreme Pro V2 | 1087 | needs SanDisk's V2 updater, which reports whether current |
-| WD My Passport SSD | 2067 | same updater |
+| SanDisk Extreme Pro V2, 4 TB | 1087 | **In SanDisk's affected list** for the unexpected-disconnect firmware fault (drives made before 2023; this serial starts `21`). The updater in `sandisk-wd-firmware-updater.zip` reports whether it is current. Its two executables are **unsigned** |
+| WD My Passport SSD, 4 TB | 2067 | Same list, same reason, same updater package |
 | Lexar NM790, laptop D: | V4.0.4 | needs Lexar's tool |
 | Card readers | not yet enumerated | — |
 | Canon R5 | 2.2.1 | 2.2.1 per two secondary sources; confirm on Canon's page | The Wi-Fi and Bluetooth drivers DCU offered are a separate pass, after
