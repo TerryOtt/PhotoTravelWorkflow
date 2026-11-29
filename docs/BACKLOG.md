@@ -257,14 +257,17 @@ OWC on PCIe.
 
 | Device | Installed | Current, per vendor |
 |---|---|---|
-| CalDigit Element 5, Thunderbolt | **71.71**, flashed 2026-11-28 from 64.1 | **Current.** Not yet verified: the rig enumerating through it, and the desk monitor |
+| CalDigit Element 5, Thunderbolt | **71.71**, flashed 2026-11-28 from 64.1 | **Current.** Survives a cold power cycle, and the whole rig enumerates through it. Not yet verified: the desk monitor |
 | CalDigit Element 5, USB PD | not readable from Windows | 3808 (2025-08-19) |
 | OWC Express 1M2 | 42.29 | no firmware exists (OWC) |
 | WD_BLACK SN850X, in the OWC | 624361WD | needs WD Dashboard |
 | SanDisk Extreme Pro V2, 4 TB | 1087 | **Current.** The model is in SanDisk's list for the unexpected-disconnect fault, but SanDisk's serial lookup says this unit is not impacted and up to date. Recorded in `TRIP-HYGIENE.md` |
 | WD My Passport SSD, 4 TB | 2067 | **Current**, by the same lookup |
 | Lexar NM790, laptop D: | V4.0.4 | needs Lexar's tool |
-| Card readers | not yet enumerated | — |
+| ProGrade PG04 CFexpress reader (Thunderbolt 3) | 20.0 | **Current by definition**: discontinued, and ProGrade publishes no firmware for it |
+| SD reader (Genesys Logic, USB `05E3:0764`) | 3000 | No vendor updater exists for a generic reader |
+| Angelbird AV PRO CFexpress SE card | not readable through the PG04 | Angelbird lists AVX2.30 (2025-11). **Its updater needs an Angelbird or RED reader** |
+| The backup readers | not checked | — |
 | Canon R5 | 2.2.1 | 2.2.1 per two secondary sources; confirm on Canon's page | The Wi-Fi and Bluetooth drivers DCU offered are a separate pass, after
 the BIOS has settled.
 
