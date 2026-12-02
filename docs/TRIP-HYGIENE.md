@@ -261,6 +261,17 @@ is the only one. Sabrent's downloads search finds its SSD tool and nothing for t
 covers CFexpress and SSD2GO, not its SD cards. SanDisk's firmware page covers portable SSDs
 only. Re-check each trip, since a vendor can start publishing.
 
+**Checked 2026-12-02: no card reader has published firmware either.** The Angelbird tool updates
+cards, not its own reader. ProGrade publishes nothing for the discontinued PG04. UGreen offers no
+updater for its Genesys-based reader. SanDisk's firmware page has nothing for the SDDR-409. Lexar's
+one reader tool is for the LRW500U, which this kit does not have. A USB reader's revision is the
+`REV_xxxx` in its hardware ID, read with no elevation:
+
+```powershell
+Get-PnpDevice -PresentOnly | Where-Object InstanceId -match '^USB\\VID_(05E3|0781|21C4)' |
+  ForEach-Object { (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName DEVPKEY_Device_HardwareIds).Data[0] }
+```
+
 **One trap that will send you hunting the wrong thing: an enclosure that has fallen back to
 USB does not enumerate as a router at all.** It has no firmware property to read and simply
 appears absent from that list — so confirm `BusType` reads **NVMe** before concluding

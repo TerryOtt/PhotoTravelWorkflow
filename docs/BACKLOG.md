@@ -253,8 +253,10 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 **Firmware (`T_pre02`) — IN PROGRESS.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and
 the 2023 Secure Boot certificate is in the firmware database. The rig enumerates on 1.35.0, with the
-OWC on PCIe. **Every device is checked; one thing remains:** the backup readers. The CFexpress card
-was flashed to AVX2.30 on 2026-12-02 and passed its test frame in the R5.
+OWC on PCIe. **Every device's firmware is checked, as of 2026-12-02.** The CFexpress card was
+flashed to AVX2.30 and passed its test frame in the R5. None of the five card readers has published
+firmware. **One thing remains:** the Wi-Fi and Bluetooth drivers that Dell Command Update offered,
+a separate pass after the BIOS has settled.
 
 | Device | Installed | Current, per vendor |
 |---|---|---|
@@ -266,13 +268,14 @@ was flashed to AVX2.30 on 2026-12-02 and passed its test frame in the R5.
 | WD My Passport SSD, 4 TB | 2067 | **Current**, by the same lookup |
 | Kingston SNV2S2000G, laptop C: (boot) | SBM02103 | **No update exists.** Kingston's firmware page lists NV2 releases for the `ELFK`, `SBJ0`, `SBI0` and `SBK0` builds and none for `SBM`. It would be skipped anyway: one firmware slot and no symptom (`TRIP-HYGIENE.md`) |
 | Lexar NM790, laptop D: | V4.0.4 | **Current**, per Lexar DiskMaster 1.1.8. Health good, PCIe 4.0 ×4 |
-| ProGrade PG04 CFexpress reader (Thunderbolt 3) | 20.0 | **Current by definition**: discontinued, and ProGrade publishes no firmware for it |
-| SD reader (Genesys Logic, USB `05E3:0764`) | 3000 | No vendor updater exists for a generic reader |
+| Angelbird Performance CFexpress reader, primary CF | 3b.4 | **No firmware published.** Angelbird's tool updates cards, not its readers |
+| ProGrade PG04 CFexpress reader (Thunderbolt 3), backup CF | 20.0 | **Current by definition**: discontinued, and ProGrade publishes no firmware for it |
+| UGreen SD reader (Genesys Logic, USB `05E3:0764`), primary SD | USB revision 2957; the disk reports 3000 | **No firmware published.** UGreen offers no updater, and Genesys does not publish to end users |
+| SanDisk SDDR-409 SD reader, backup SD | MA03 | **No firmware published.** SanDisk's firmware page covers portable SSDs only, and the reader is discontinued |
+| Lexar SD reader (USB `21C4:B060`), backup SD | USB revision 0009 | **No firmware published for it.** Lexar's one reader tool is for the LRW500U, a 3-in-1 with a CFexpress slot. This reader shows two SD LUNs and no CFexpress, so it is not that model |
 | Angelbird AV PRO CFexpress SE card | **AVX2.30**, flashed 2026-12-02 from AVX2.15 | **Current.** Flashed with Angelbird's tool v1.8.0 through their Performance reader, connected directly to the laptop on NVMe rather than through the E5 (`TRIP-HYGIENE.md`). The hardware ID reads AVX2.30 after a replug. **Test frame passed**: the R5 formatted the card and wrote a RAW frame that reads back whole, from the configured body |
 | The other camera cards: Sabrent Rocket CFX and Lexar CFexpress B; Angelbird AV Pro SD, Lexar Silver Pro (512 and 256 GB) and SanDisk SDXC | not read | **No firmware published**, checked 2026-12-02 on each vendor's own downloads page (`TRIP-HYGIENE.md`) |
-| The backup readers | not checked | — |
-| Canon R5 | 2.2.1 | **Current**, per Canon USA's R5 support page | The Wi-Fi and Bluetooth drivers DCU offered are a separate pass, after
-the BIOS has settled.
+| Canon R5 | 2.2.1 | **Current**, per Canon USA's R5 support page |
 
 **Proposed, not yet approved:** a line in `TRIP-HYGIENE.md` making *a calendar event at T-30 or
 earlier, created when the trip is booked* part of the routine.
