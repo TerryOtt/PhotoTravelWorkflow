@@ -421,7 +421,7 @@ forever. The exposure concentrates in the pre-1.0 crates, which as of decision 2
 | `chrono` | 0.4 | the program's own instant and duration types; a break here touches every date folder |
 | `time` | 0.3 | `gpx`'s public type at one boundary; moves when `gpx` does |
 | `sha2` | 0.11 | the hash in every manifest. A backend change is a throughput question, not a correctness one — `cargo run --release --example hash-rate` answers it |
-| `windows` | 0.101 | the storage-identity layer, eject and unbuffered I/O — all of it. **The dry run ejects nothing**, so after a bump `eject-one` against a travel SSD is the only test of eject before a real night |
+| `windows` | 0.101 | the storage-identity layer, eject and unbuffered I/O — all of it. **The dry run ejects nothing**, and stays that way (Terry, 2026-12-02), so after a bump `eject-one` against a travel SSD is the only test of eject before a real night |
 | ~~`windows-registry`~~ | — | **Removed 2026-08-07** when decision 9's Defender check was withdrawn |
 | `indicatif` | 0.18 | the progress bars. Cosmetic, and the one that actually went stale in RawGeotag |
 | `console` | 0.16 | **the badge column and the verdict's headline — a safety signal, not cosmetic.** See below |
