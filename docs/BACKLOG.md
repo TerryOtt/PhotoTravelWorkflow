@@ -98,11 +98,11 @@ the backlog instead of the report.
 
 ## Modernize `crates/offload` for current Rust: two reviewers, PRs — CLOSED 2026-11-28
 
-> **Round 1 MERGED 2026-11-28 as #21, squash commit `7c21fa4`.** All 20 source PRs are closed,
+> **Round 1 MERGED 2026-11-28 as #21, squash commit `e22bfc7`.** All 20 source PRs are closed,
 > each with a comment pointing to #21, and every review branch is deleted.
 >
 > **Eject verified on hardware the same day**, which closes the item. On the home four-SSD rig,
-> built from `dba3662`, the tool offloaded 329 frames copied onto both cards from the trip
+> built from `616a50d`, the tool offloaded 329 frames copied onto both cards from the trip
 > archive and renamed in Canon style. Exit 0, `SAFE TO STORE`. LANDED in 57 s; SanDisk and WD
 > wrote 329 while Laptop and OWC skipped them by content. 329 matched, 329 tagged. **Every SSD
 > released on its first attempt, all three in 5 s.** The SD card released on attempt 1 and the
@@ -343,6 +343,19 @@ corrected to `D:\Travel` and the `body` key added; the trip's config is saved as
 this trip is done on the PTW Process board: the NAS copies were hash-verified, the offsite jobs
 started, and the trip is imported into Lightroom.
 
+## Last-trip dates scrubbed from history — CLOSED 2026-12-02
+
+**Found 2026-12-02**: four dates from inside the last trip's window had survived the first scrub,
+in `BACKLOG.md`, `AGENTS.md`, `scripts/follow-run.ps1` and two commit messages. At Terry's word,
+`git filter-repo` replaced each with a description across all 437 commits, and `main` was
+force-pushed. A grep of every commit's contents and messages then found none. Every commit hash
+from 2026-11-28 onward changed, and the five this file cites now point at the rewritten commits.
+
+**The forward fix missed one, and the rewrite caught it.** The first sweep searched only `*.md`
+and `*.rs`, so the date in `follow-run.ps1` sat outside it. **A sweep for personal detail MUST
+cover every file type**, the same lesson as the global rule that a grep finding nothing may have
+looked in the wrong place.
+
 ## Filenames to second resolution: `HHMMSSZ_NNNN` — CLOSED 2026-11-29
 
 **Shipped 2026-11-29**: `naming.rs` formats `%H%M%S`, decision 5 carries the reason and the
@@ -418,10 +431,10 @@ decision.
 **The first cost arrived on 2026-11-28.** The toolchain had moved from 1.97.1 to **rustc 1.99.0**
 (released 2026-09-28) with nothing reporting it. That release adds `clippy::assert_is_empty` to
 the `pedantic` group, so the commit gate refused two tests untouched since August. Both were
-fixed in `5dd452e`. **Everything was brought current the same day**: Rust 1.100.1, rustup
+fixed in `2ba745e`. **Everything was brought current the same day**: Rust 1.100.1, rustup
 1.29.3, MSVC 18.12, ruff 0.17.6 and pyright 1.1.414, followed by `cargo clean` and a full gate.
 `TRIP-HYGIENE.md` records the versions and the update traps. The lint rules were re-surveyed on
-the new versions and nothing changed (`42fee62`, `c5c66ba`).
+the new versions and nothing changed (`2c9198a`, `1735fcc`).
 
 **Decided, Terry, 2026-11-28: the toolchain is allowed to drift between trips.** No hook comes
 back. Trip hygiene brings everything current before each trip, and the commit gate reports any
