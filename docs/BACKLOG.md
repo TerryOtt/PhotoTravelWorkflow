@@ -250,6 +250,16 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 `TRIP-HYGIENE.md` gives. The four-SSD config is already restored, and on 2026-12-02 `gpx_dir`
 was pointed at the new trip's own, still empty, folder (`T_pre12`).
 
+**Bugcheck during `T_pre06` — OPEN, 2026-12-02.** The laptop crashed with **0xD1,
+`DRIVER_IRQL_NOT_LESS_OR_EQUAL`** (a driver touched paged memory at raised IRQL) and rebooted. A
+minidump was saved. Afterwards the OWC's volume had **no file system**, while the SanDisk and WD
+were untouched NTFS, so the crash most likely came mid-format of the OWC. **The faulting driver
+is not yet named.** The suspects are what changed recently: the E5's 71.71 firmware, the
+Thunderbolt/USB4 stack, the OWC, and the Intel Wi-Fi 24.70.0.3 driver installed the same day,
+a common source of 0xD1. **The dry run MUST NOT be taken as rehearsing this rig until the driver
+is named**, because a crash at night is exactly what the dry run exists to rule out. Naming it
+needs the minidump, which is readable only elevated, and a debugger; none is installed.
+
 **Firmware (`T_pre02`) — DONE 2026-12-02.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and
 the 2023 Secure Boot certificate is in the firmware database. The rig enumerates on 1.35.0, with the
