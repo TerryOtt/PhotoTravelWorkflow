@@ -256,8 +256,8 @@ the 2023 Secure Boot certificate is in the firmware database. The rig enumerates
 OWC on PCIe. **Every device's firmware is checked, as of 2026-12-02.** The CFexpress card was
 flashed to AVX2.30 and passed its test frame in the R5. None of the five card readers has published
 firmware. The Wi-Fi and Bluetooth drivers that Dell Command Update offered are installed: Intel
-AX211 Wi-Fi 24.70.0.3 and Intel Bluetooth 24.70.0.4. `dcu-cli /scan` needs elevation, so whether
-anything else is pending was not checked from a session.
+AX211 Wi-Fi 24.70.0.3 and Intel Bluetooth 24.70.0.4. An elevated `dcu-cli /scan` afterwards found
+**0 applicable updates**. Its exit code 500 means *no updates found*, not a failure.
 
 | Device | Installed | Current, per vendor |
 |---|---|---|
