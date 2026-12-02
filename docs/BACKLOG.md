@@ -353,9 +353,9 @@ from 2026-11-28 onward changed, and the five this file cites now point at the re
 The `main: no force-push or deletion` ruleset was disabled for about 4 seconds to allow the push,
 then restored and confirmed identical.
 
-> **TERRY'S MOVE, optional: GitHub still serves the old commits by hash**, and the pull requests'
-> refs keep them reachable. No push can remove those; only a GitHub Support request to purge
-> cached views and unreachable objects can.
+> **GitHub still serves the old commits by hash**, and the pull requests' refs keep them
+> reachable; only GitHub Support could purge them. **Terry, 2026-12-02: not worth pursuing**, since
+> he is the only one who has pulled. The local backup was deleted the same day.
 
 **The forward fix missed one, and the rewrite caught it.** The first sweep searched only `*.md`
 and `*.rs`, so the date in `follow-run.ps1` sat outside it. **A sweep for personal detail MUST
