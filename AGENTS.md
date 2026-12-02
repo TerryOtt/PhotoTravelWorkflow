@@ -274,8 +274,10 @@ kit and the routines, left to right in trip order: *Pre-trip: to do / done*, *Ho
   (*Retired* here, *Completed* on PTW Dev). Terry, 2026-12-02: *"the only move you cannot do is
   moving cards completed."* Every card on both boards is assigned to the Bot. **The Bot MUST move
   a card only once the fact it records is true**: a step done and verified, or Terry saying a
-  bag is packed. A discussion is not a fact. On 2026-12-02 localswim still refused the Bot's
-  move to *Pre-trip: done* with HTTP 403, so the board's policy has to grant each move first.
+  bag is packed. A discussion is not a fact. **localswim enforces this per lane pair**, and on
+  2026-12-02 each board granted the Bot every move Terry has except into its completed lane. A
+  lane added later needs its own grants, or the Bot's move is refused with HTTP 403.
+  `policy grant` takes the **board's** revision, not the policy's.
 - **localswim requires a path from every lane to the completed lane**, so *Retired* is that
   lane: gear leaving the kit, or a routine step dropped.
 - **One board for every trip, renamed and reset at the start of each trip's planning** (Terry,
