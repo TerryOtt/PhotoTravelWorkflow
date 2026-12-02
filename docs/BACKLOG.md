@@ -350,6 +350,12 @@ in `BACKLOG.md`, `AGENTS.md`, `scripts/follow-run.ps1` and two commit messages. 
 `git filter-repo` replaced each with a description across all 437 commits, and `main` was
 force-pushed. A grep of every commit's contents and messages then found none. Every commit hash
 from 2026-11-28 onward changed, and the five this file cites now point at the rewritten commits.
+The `main: no force-push or deletion` ruleset was disabled for about 4 seconds to allow the push,
+then restored and confirmed identical.
+
+> **TERRY'S MOVE, optional: GitHub still serves the old commits by hash**, and the pull requests'
+> refs keep them reachable. No push can remove those; only a GitHub Support request to purge
+> cached views and unreachable objects can.
 
 **The forward fix missed one, and the rewrite caught it.** The first sweep searched only `*.md`
 and `*.rs`, so the date in `follow-run.ps1` sat outside it. **A sweep for personal detail MUST
