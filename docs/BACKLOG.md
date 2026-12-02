@@ -272,7 +272,7 @@ a separate pass after the BIOS has settled.
 | ProGrade PG04 CFexpress reader (Thunderbolt 3), backup CF | 20.0 | **Current by definition**: discontinued, and ProGrade publishes no firmware for it |
 | UGreen SD reader (Genesys Logic, USB `05E3:0764`), primary SD | USB revision 2957; the disk reports 3000 | **No firmware published.** UGreen offers no updater, and Genesys does not publish to end users |
 | SanDisk SDDR-409 SD reader, backup SD | MA03 | **No firmware published.** SanDisk's firmware page covers portable SSDs only, and the reader is discontinued |
-| Lexar SD reader (USB `21C4:B060`), backup SD | USB revision 0009 | **No firmware published for it.** Lexar's one reader tool is for the LRW500U, a 3-in-1 with a CFexpress slot. This reader shows two SD LUNs and no CFexpress, so it is not that model |
+| Lexar LRW450U SD and microSD reader (USB `21C4:B060`), backup SD | USB revision 0009 | **No firmware published.** Lexar's one reader tool is for the LRW500U, a different model |
 | Angelbird AV PRO CFexpress SE card | **AVX2.30**, flashed 2026-12-02 from AVX2.15 | **Current.** Flashed with Angelbird's tool v1.8.0 through their Performance reader, connected directly to the laptop on NVMe rather than through the E5 (`TRIP-HYGIENE.md`). The hardware ID reads AVX2.30 after a replug. **Test frame passed**: the R5 formatted the card and wrote a RAW frame that reads back whole, from the configured body |
 | The other camera cards: Sabrent Rocket CFX and Lexar CFexpress B; Angelbird AV Pro SD, Lexar Silver Pro (512 and 256 GB) and SanDisk SDXC | not read | **No firmware published**, checked 2026-12-02 on each vendor's own downloads page (`TRIP-HYGIENE.md`) |
 | Canon R5 | 2.2.1 | **Current**, per Canon USA's R5 support page |
@@ -365,6 +365,12 @@ then restored and confirmed identical.
 and `*.rs`, so the date in `follow-run.ps1` sat outside it. **A sweep for personal detail MUST
 cover every file type**, the same lesson as the global rule that a grep finding nothing may have
 looked in the wrong place.
+
+**`filter-repo` also dropped `main`'s upstream, and five commits sat unpushed for hours.** Each
+plain `git push` failed with *no upstream branch*, and a filter that hid `remote:` lines left the
+failure easy to miss. Found and pushed later the same day, with the upstream restored. **After any
+push, `git status -sb` MUST show `main...origin/main` with nothing ahead** before the commit is
+called pushed.
 
 ## Filenames to second resolution: `HHMMSSZ_NNNN` — CLOSED 2026-11-29
 
