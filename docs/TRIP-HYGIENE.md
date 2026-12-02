@@ -367,6 +367,8 @@ git add Cargo.lock && git commit
 Then read the rest of this file, because two of those steps have a trap in them.
 
 `cargo outdated` is not part of cargo. Install it once with `cargo install cargo-outdated`.
+**Run it bare.** On 2026-12-02, `--root-deps-only` left out `windows`, the one row a whole
+minor version behind, and a risky one.
 
 ## Step 1 — see what is behind, and read the columns properly
 
@@ -567,7 +569,7 @@ python -m pip list --outdated | Select-String -Pattern '^(ruff|pyright)\s'   # n
 **Updated and measured 2026-11-28:** ruff 0.17.6, pyright 1.1.414, PSScriptAnalyzer 1.25.0,
 shellcheck 0.11.0, actionlint 1.7.12, all current. The build chain on the same day: Rust
 1.100.1, rustup 1.29.3, MSVC Build Tools 18.12.12412.261 (toolset 14.52.37025), and
-cargo-outdated 0.20.0.
+cargo-outdated 0.20.0. **Re-checked 2026-12-02: every one of those still current.**
 
 > **Two traps from that update, both specific to this machine.**
 >

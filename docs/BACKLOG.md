@@ -278,6 +278,17 @@ AX211 Wi-Fi 24.70.0.3 and Intel Bluetooth 24.70.0.4. An elevated `dcu-cli /scan`
 | The other camera cards: Sabrent Rocket CFX and Lexar CFexpress B; Angelbird AV Pro SD, Lexar Silver Pro (512 and 256 GB) and SanDisk SDXC | not read | **No firmware published**, checked 2026-12-02 on each vendor's own downloads page (`TRIP-HYGIENE.md`) |
 | Canon R5 | 2.2.1 | **Current**, per Canon USA's R5 support page |
 
+**Toolchain and dependencies (`T_pre03`) — IN PROGRESS, waiting on a travel SSD.** Checked
+2026-12-02: rustup, Rust, MSVC Build Tools, the five linters and `actions/checkout@v7` are all
+current, at the versions `TRIP-HYGIENE.md` lists. `cargo update` moved 56 locked packages within
+their declared ranges (commit `bf55a7c`).
+
+**`windows` 0.62 → 0.101 waits on branch `windows-0.101`.** windows-rs 101 shipped 2026-11-30 and
+broke one field, on a path the run does not call. The release build and every test pass on it.
+**The run's eject code compiled unchanged, and that is not evidence it works**: the dry run ejects
+nothing, so the first real run would be its first test. **Before merging, `cargo run --release
+--example eject-one -- <label>` MUST release one travel SSD on the branch's build.**
+
 **Proposed, not yet approved:** a line in `TRIP-HYGIENE.md` making *a calendar event at T-30 or
 earlier, created when the trip is booked* part of the routine.
 
