@@ -266,9 +266,10 @@ before the crash, which is the format at work, and the other storport miniport, 
 serves only the untouched SanDisk and WD. No storage-reset event was logged first; the crash
 most likely cut the logging off.
 
-**Not established: why the OWC stopped answering.** A quick format TRIMs the whole volume, which
-the nightly run never does, so this may be specific to formatting. That is a hypothesis, not a
-finding. **The dry run MUST NOT be taken as rehearsing this rig until the OWC has formatted
+**Not established: why the OWC stopped answering.** Terry had started formats on **several of
+the SSDs at once**. A quick format TRIMs the whole volume, which the nightly run never does, and
+here more than one was under way. That is a hypothesis, not a finding, and formatting the drives
+**one at a time** tests it: a clean OWC format alone points at the concurrency. **The dry run MUST NOT be taken as rehearsing this rig until the OWC has formatted
 cleanly at least once.**
 
 **Firmware (`T_pre02`) — DONE 2026-12-02.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
