@@ -242,7 +242,7 @@ fn eject_media_on(handle: HANDLE) -> Result<()> {
     // Best effort, for the reason in the doc comment: this clears somebody else's lock, and
     // its absence is the normal case rather than a problem.
     let allow = PREVENT_MEDIA_REMOVAL {
-        PreventMediaRemoval: false,
+        PreventMediaRemoval: 0, // A C `BOOLEAN`: 0 allows removal.
     };
     let mut returned = 0u32;
     // SAFETY: `allow` is a fully initialized input of exactly the size given, it outlives

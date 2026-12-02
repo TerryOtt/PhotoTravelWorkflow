@@ -85,7 +85,7 @@ thiserror = "2"
 # a buffer length wrong and reports it at runtime against a disk bound for the safe.
 # Features are gated to the six modules actually used, which is what keeps the compile
 # cost of that choice contained.
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Storage_FileSystem",                  # volume enumeration, volume serials
   "Win32_System_IO",                           # DeviceIoControl
