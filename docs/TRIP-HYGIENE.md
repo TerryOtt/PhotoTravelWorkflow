@@ -233,8 +233,8 @@ reproducible bug report is worth more to them, and to you, than "is there an upd
 > that is the T-30 rule's own logic: a bricked enclosure means ordering a part while everything
 > else works; a bricked boot drive takes down the machine that runs trip hygiene.
 
-**A CFexpress card behind the PG04 reports a blank `FirmwareVersion`**, but its firmware is in
-its hardware ID, which needs no elevation:
+**A CFexpress card reports a blank `FirmwareVersion`**, behind the PG04 and Angelbird's own
+reader alike, but its firmware is in its hardware ID, which needs no elevation:
 
 ```powershell
 $d = Get-PnpDevice -PresentOnly -Class DiskDrive | Where-Object FriendlyName -match 'CFexpress'
@@ -242,6 +242,18 @@ $d = Get-PnpDevice -PresentOnly -Class DiskDrive | Where-Object FriendlyName -ma
 ```
 
 On 2026-11-28 that read `..._AV_PRO_CFexpress_SE_AVX2.15`.
+
+**Updated 2026-12-02: Angelbird AV PRO SE CFexpress B AVX2.15 → AVX2.30**, with Angelbird's
+Firmware Update Tool v1.8.0 (a signed standalone `.exe`, nothing installed) and their Performance
+reader. The tool works only through an Angelbird or RED reader.
+
+- **Connect the reader straight to a laptop Thunderbolt port, not through the hub**, and confirm
+  it shows `BusType` NVMe, which is USB4 mode. v1.8.0 supports USB4 mode on Windows 11. A direct
+  connection leaves one device fewer in the path during the step that cannot be undone.
+- **The tool warns that the card's data might be erased.** Empty the card first. Here it was
+  already empty, and its volume survived.
+- **Windows keeps the old hardware ID until the card is plugged in again.** Right after the
+  flash it still read AVX2.15. After a replug it read `..._AVX2.30`.
 
 **One trap that will send you hunting the wrong thing: an enclosure that has fallen back to
 USB does not enumerate as a router at all.** It has no firmware property to read and simply
