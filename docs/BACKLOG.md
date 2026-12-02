@@ -254,7 +254,7 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and
 the 2023 Secure Boot certificate is in the firmware database. The rig enumerates on 1.35.0, with the
 OWC on PCIe. **Every device is checked; three things remain:** the desk monitor through the E5,
-the CFexpress card flash once its reader arrives, and the backup readers.
+the CFexpress card flash (its reader has arrived), and the backup readers.
 
 | Device | Installed | Current, per vendor |
 |---|---|---|
@@ -268,7 +268,7 @@ the CFexpress card flash once its reader arrives, and the backup readers.
 | Lexar NM790, laptop D: | V4.0.4 | **Current**, per Lexar DiskMaster 1.1.8. Health good, PCIe 4.0 ×4 |
 | ProGrade PG04 CFexpress reader (Thunderbolt 3) | 20.0 | **Current by definition**: discontinued, and ProGrade publishes no firmware for it |
 | SD reader (Genesys Logic, USB `05E3:0764`) | 3000 | No vendor updater exists for a generic reader |
-| Angelbird AV PRO CFexpress SE card | **AVX2.15** | **Behind**: Angelbird lists AVX2.30 (2025-11), stability and data-recovery improvements. **Its updater needs an Angelbird or RED reader, and Terry owns neither.** Angelbird's Performance CFexpress B reader (USB4, 40 Gb/s) **ordered 2026-11-28, due 2026-11-30**; their tool supports it from v1.8.0. Then: card on NVMe through the E5, flash to AVX2.30, re-read the firmware, test frame in the R5. The flash MUST land before T-30 |
+| Angelbird AV PRO CFexpress SE card | **AVX2.15** | **Behind**: Angelbird lists AVX2.30 (2025-11), stability and data-recovery improvements. **Its updater needs an Angelbird or RED reader, and Terry owns neither.** Angelbird's Performance CFexpress B reader (USB4, 40 Gb/s) **ordered 2026-11-28 and arrived**; their tool supports it from v1.8.0. Then: card on NVMe through the E5, flash to AVX2.30, re-read the firmware, test frame in the R5. The flash MUST land before T-30 |
 | The backup readers | not checked | — |
 | Canon R5 | 2.2.1 | **Current**, per Canon USA's R5 support page | The Wi-Fi and Bluetooth drivers DCU offered are a separate pass, after
 the BIOS has settled.
