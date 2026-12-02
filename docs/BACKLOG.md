@@ -250,13 +250,14 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 `TRIP-HYGIENE.md` gives. The four-SSD config is already restored. Still carried over: set
 `gpx_dir` to the new trip's folder.
 
-**Firmware (`T_pre02`) — IN PROGRESS.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
+**Firmware (`T_pre02`) — DONE 2026-12-02.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and
 the 2023 Secure Boot certificate is in the firmware database. The rig enumerates on 1.35.0, with the
 OWC on PCIe. **Every device's firmware is checked, as of 2026-12-02.** The CFexpress card was
 flashed to AVX2.30 and passed its test frame in the R5. None of the five card readers has published
-firmware. **One thing remains:** the Wi-Fi and Bluetooth drivers that Dell Command Update offered,
-a separate pass after the BIOS has settled.
+firmware. The Wi-Fi and Bluetooth drivers that Dell Command Update offered are installed: Intel
+AX211 Wi-Fi 24.70.0.3 and Intel Bluetooth 24.70.0.4. `dcu-cli /scan` needs elevation, so whether
+anything else is pending was not checked from a session.
 
 | Device | Installed | Current, per vendor |
 |---|---|---|
