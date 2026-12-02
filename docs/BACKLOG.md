@@ -250,7 +250,8 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 `TRIP-HYGIENE.md` gives. The four-SSD config is already restored, and on 2026-12-02 `gpx_dir`
 was pointed at the new trip's own, still empty, folder (`T_pre12`).
 
-**Bugcheck during `T_pre06` — OPEN, 2026-12-02.** The laptop crashed with **0xD1,
+**Bugcheck during `T_pre06` — CLOSED 2026-12-02, cause unproven.** Reopen it if storport
+crashes again. The laptop crashed with **0xD1,
 `DRIVER_IRQL_NOT_LESS_OR_EQUAL`** (a driver touched paged memory at raised IRQL) and rebooted. A
 minidump was saved. Afterwards the OWC's volume had **no file system**, while the SanDisk and WD
 were untouched NTFS, so the crash most likely came mid-format of the OWC.
@@ -268,9 +269,18 @@ most likely cut the logging off.
 
 **Not established: why the OWC stopped answering.** Terry had started formats on **several of
 the SSDs at once**. A quick format TRIMs the whole volume, which the nightly run never does, and
-here more than one was under way. That is a hypothesis, not a finding, and formatting the drives
-**one at a time** tests it: a clean OWC format alone points at the concurrency. **The dry run MUST NOT be taken as rehearsing this rig until the OWC has formatted
-cleanly at least once.**
+here more than one was under way. That is a hypothesis, not a finding.
+
+**Then all three formatted cleanly one at a time**, by an elevated script that verified each
+before starting the next: SanDisk in 26 s, WD in 23 s, and the OWC, through the E5 on NVMe, in
+34 s. No crash. **That supports the concurrency hypothesis without proving it**, since one clean
+run cannot rule out an intermittent fault. The OWC has now formatted cleanly, so the dry run
+counts as a rehearsal again. `TRIP-HYGIENE.md` and `T_pre06` now say one at a time.
+
+**And a premise fell: a quick format keeps the volume GUID.** All three came back with the GUIDs
+`config.json` already held. `DESIGN.md` decision 6, two code comments and `T_pre06` had said a
+reformat changes it and that pre-flight would warn. All are corrected: the warning fires on a new
+partition, not on a reformat.
 
 **Firmware (`T_pre02`) — DONE 2026-12-02.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and

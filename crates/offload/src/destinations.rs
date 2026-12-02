@@ -27,10 +27,11 @@ pub enum Match {
 
     /// The serial matched at a volume GUID the config does not have.
     ///
-    /// **The disk was reformatted, or the config's GUID was always stale.** The serial is
-    /// the authority (decision 6), so the run proceeds — but the config wants updating
-    /// and the operator wants telling, because a reformat of an archive disk is either
-    /// something they just did or something they very much did not.
+    /// **The disk was repartitioned, or the config's GUID was always stale.** A quick format
+    /// in place keeps the GUID (decision 6). The serial is the authority, so the run
+    /// proceeds — but the config wants updating and the operator wants telling, because a
+    /// repartitioned archive disk is either something they just did or something they very
+    /// much did not.
     SerialAtNewVolume {
         stored: Option<String>,
         found: String,
@@ -39,9 +40,9 @@ pub enum Match {
     /// Only the GUID matched, because the device reports no serial at all.
     ///
     /// Weaker than the design would like and not an error: some USB bridges decline to
-    /// report one. The GUID does not survive a reformat, so this destination silently
-    /// loses its identity the day it is reformatted — which is exactly why the serial is
-    /// preferred wherever it exists.
+    /// report one. The GUID survives a quick format but not a new partition, so this
+    /// destination silently loses its identity the day it is repartitioned — which is
+    /// exactly why the serial is preferred wherever it exists.
     VolumeOnly,
 
     /// Found by path on this machine's own disk, where hardware identity does not arise.

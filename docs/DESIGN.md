@@ -594,16 +594,21 @@ nights.
 > that a reboot was the next step*. **A plausible mechanism is not a measurement** — and a
 > silent instrument is not a negative result until you have checked the instrument was alive.
 
-| Identifier | Survives letter change | Survives reformat | Portable to another PC |
+| Identifier | Survives letter change | Survives a quick format | Portable to another PC |
 |---|---|---|---|
-| Drive letter | ✗ | ✗ | ✗ |
-| Volume GUID | ✓ | ✗ | ✗ (per-machine registry) |
+| Drive letter | ✗ | ✓ | ✗ |
+| Volume GUID | ✓ | ✓, but not a new partition | ✗ (per-machine registry) |
 | Disk serial | ✓ | ✓ | ✓ |
 
 Store **both**: the volume GUID as a fast local index, the disk serial as the true
 identity of the physical SSD. Match on either — if the GUID misses but the serial
 matches, pre-flight self-heals the config and says so; if the serial matches but the
-GUID changed, that disk was reformatted and you want to hear about it loudly.
+GUID changed, that disk was repartitioned and you want to hear about it loudly.
+
+> **A quick format keeps the volume GUID, measured 2026-12-02.** All three travel SSDs were
+> quick-formatted in place and came back with the GUIDs the config already held. The GUID belongs
+> to the partition, and a format rewrites only the file system inside it. This document used to
+> say a reformat changes it. What does change it is a new partition, which is not measured here.
 
 Serials also make the distinct-device assertion exact, where four volume GUIDs could be
 four partitions on two disks.

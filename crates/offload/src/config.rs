@@ -73,9 +73,9 @@ pub struct Destination {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disk_serial: Option<String>,
 
-    /// The volume GUID, a fast local index that the serial is the authority over. It
-    /// changes when the disk is reformatted, which pre-flight reports loudly rather than
-    /// silently accepting (decision 6).
+    /// The volume GUID, a fast local index that the serial is the authority over. A quick
+    /// format keeps it; a new partition changes it, which pre-flight reports loudly rather
+    /// than silently accepting (decision 6).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub volume_guid: Option<String>,
 
