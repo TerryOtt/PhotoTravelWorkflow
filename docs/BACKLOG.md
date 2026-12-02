@@ -250,6 +250,14 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 `TRIP-HYGIENE.md` gives. The four-SSD config is already restored, and on 2026-12-02 `gpx_dir`
 was pointed at the new trip's own, still empty, folder (`T_pre12`).
 
+**Early dry run, 2026-12-02: exit 0**, on the full rig after the SSD formats and the `windows`
+0.101 bump: two frames planted identically on both cards (the R5's own test frame and a copy of a
+last-trip frame), four destinations verified distinct, the body as configured. With `gpx_dir` on
+the new trip's empty folder it refused, as designed. With `--gpx` on the last trip's tracks, the
+coverage row correctly flagged the test frame as outside them. **Not `T_pre08`**, which follows
+`T_pre07`. The cards MUST be formatted in the R5 before the trip, since both still hold the two
+planted frames.
+
 **Bugcheck during `T_pre06` — CLOSED 2026-12-02, cause unproven.** Reopen it if storport
 crashes again. The laptop crashed with **0xD1,
 `DRIVER_IRQL_NOT_LESS_OR_EQUAL`** (a driver touched paged memory at raised IRQL) and rebooted. A
