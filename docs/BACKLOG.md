@@ -371,7 +371,14 @@ What the change touches, and what it must not break:
 - **The archive stays mixed by design**, as decision 5 already says: earlier names are never
   rewritten, because Lightroom's catalog links to them.
 
-## Pre-flight cannot see tracks in subfolders, and never says whether tracks cover the frames — OPEN
+## Pre-flight cannot see tracks in subfolders, and never says whether tracks cover the frames — CLOSED 2026-12-02
+
+**Closed both ways.** Terry chose the per-trip folder over reading the tree, now in decision 26,
+`CONOPS.md` and the trip-hygiene timeline. Pre-flight now prints a coverage row under `Tracks`:
+the first and last frames against the tracks' time span, INFO only. The shipped check was run
+against real frames: the right track spans them; a 2024 day against this trip's track prints
+*Neither ... falls within* with both ranges; a corrupt `.gpx` prints *could not be checked*
+without stopping anything. **Not yet seen in a real pre-flight**: the next dry run shows it.
 
 **Found on the last trip.** `preflight::gpx_tracks` reads only the top level of `gpx_dir`. Terry files
 tracks as `GPX\<year>\<trip>\`, so with `gpx_dir` at `D:\Travel\GPX` this trip's tracks would

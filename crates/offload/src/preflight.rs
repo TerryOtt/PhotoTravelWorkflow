@@ -14,9 +14,11 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+use chrono::{DateTime, Utc};
 
 use geotag::format::RawFormat;
-use geotag::raw::{self, BodyIdentity, MediaParser};
+use geotag::raw::{self, BodyIdentity, Capture, MediaParser};
+use geotag::track::{Track, format_utc};
 
 use crate::cards::{self, Card, Speed};
 use crate::config::{self, Config};
@@ -118,6 +120,65 @@ pub struct Rig {
     pub unidentified: usize,
     /// Tracks found in the configured directory.
     pub tracks: Vec<PathBuf>,
+    /// Whether those tracks reach tonight's frames. `None` when there are no tracks.
+    pub coverage: Option<Coverage>,
+}
+
+/// Do tonight's tracks reach tonight's frames? **INFO in every arm**, for the reason
+/// `BodyReport` gives and one more: a logger started late or stopped early is a normal day
+/// (`CONOPS.md`), so a frame outside the tracks is not by itself a fault.
+///
+/// What it catches is the stale `gpx_dir`. A count of track files cannot tell last year's
+/// tracks from tonight's, and that is how a run once passed pre-flight on a single old track.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Coverage {
+    /// The first and last frames both fall within the tracks' time span.
+    Spanned,
+    /// At least one does not. Both ranges are carried, because they say which case this
+    /// is: minutes apart is a logger started late, years apart is the wrong folder.
+    Outside {
+        first_inside: bool,
+        last_inside: bool,
+        frames: (DateTime<Utc>, DateTime<Utc>),
+        tracks: (DateTime<Utc>, DateTime<Utc>),
+    },
+    /// The tracks or a frame could not be read. **Never fatal**: phase 5 reports its own
+    /// failures, and a reporting line must not hold up a night's offload.
+    Unreadable(String),
+}
+
+impl fmt::Display for Coverage {
+    /// One or two lines, rendered here so `report` prints exactly what this tests.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Spanned => write!(
+                f,
+                "The first and last frames both fall within the tracks' time span"
+            ),
+            Self::Outside {
+                first_inside,
+                last_inside,
+                frames,
+                tracks,
+            } => {
+                let which = match (first_inside, last_inside) {
+                    (false, false) => "Neither the first nor the last frame falls within",
+                    (false, true) => "The first frame falls outside",
+                    _ => "The last frame falls outside",
+                };
+                write!(
+                    f,
+                    "{which} the tracks' time span\n\
+                     Frames {} to {}; tracks {} to {}",
+                    format_utc(frames.0),
+                    format_utc(frames.1),
+                    format_utc(tracks.0),
+                    format_utc(tracks.1)
+                )
+            }
+            Self::Unreadable(why) => write!(f, "Coverage could not be checked: {why}"),
+        }
+    }
 }
 
 /// Both phases, and the estimate that actually lets you leave.
@@ -318,6 +379,7 @@ pub fn phase2(
     config: &Config,
     volumes: &[Volume],
     needed_bytes: u64,
+    frames: &[PathBuf],
     without: &[String],
     no_gpx: bool,
 ) -> Result<Rig> {
@@ -382,15 +444,71 @@ pub fn phase2(
         );
     }
 
+    // `--no-gpx` with tracks present still skips phase 5, so there is nothing to report on.
+    let coverage = (!no_gpx && !tracks.is_empty()).then(|| check_coverage(&tracks, frames));
+
     Ok(Rig {
         survey,
         distinct_disks,
         unidentified,
         tracks,
+        coverage,
     })
 }
 
-/// Every `*.gpx` in the configured directory, sorted.
+/// Whether `tracks` span the first and last of `frames`, by capture time.
+///
+/// First and last by path, which is shooting order on a Canon card, folder rollover included.
+pub fn check_coverage(tracks: &[PathBuf], frames: &[PathBuf]) -> Coverage {
+    let (Some(first), Some(last)) = (frames.first(), frames.last()) else {
+        return Coverage::Unreadable("no frames to check".to_owned());
+    };
+
+    let track = match Track::load(tracks) {
+        Ok(track) => track,
+        Err(error) => return Coverage::Unreadable(format!("{error:#}")),
+    };
+
+    let mut parser = MediaParser::new();
+    let mut captured =
+        |path: &Path| match raw::capture_time(&mut parser, path, RawFormat::Cr3, None) {
+            Ok(Capture::Resolved { at, .. }) => Ok(at),
+            Ok(Capture::NeedsOffset) => Err(format!("{} records no UTC offset", path.display())),
+            Ok(Capture::NoCaptureTime) => {
+                Err(format!("{} records no capture time", path.display()))
+            }
+            Err(error) => Err(format!("{error:#}")),
+        };
+
+    match (captured(first), captured(last)) {
+        (Ok(first), Ok(last)) => compare_coverage((first, last), track.span()),
+        (Err(why), _) | (_, Err(why)) => Coverage::Unreadable(why),
+    }
+}
+
+/// The part of the coverage check that needs no file, split out so it can be tested
+/// without a committed CR3, as `compare_body` is.
+fn compare_coverage(
+    frames: (DateTime<Utc>, DateTime<Utc>),
+    tracks: (DateTime<Utc>, DateTime<Utc>),
+) -> Coverage {
+    let inside = |at: DateTime<Utc>| tracks.0 <= at && at <= tracks.1;
+    let (first_inside, last_inside) = (inside(frames.0), inside(frames.1));
+
+    if first_inside && last_inside {
+        Coverage::Spanned
+    } else {
+        Coverage::Outside {
+            first_inside,
+            last_inside,
+            frames,
+            tracks,
+        }
+    }
+}
+
+/// Every `*.gpx` at the top of the configured directory, sorted. **Not recursive, by
+/// decision**: `gpx_dir` is one trip's folder (decision 26), so a subfolder is not tonight's.
 fn gpx_tracks(dir: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
@@ -419,7 +537,7 @@ pub fn run(
     let volumes = storage::volumes().context("enumerating volumes")?;
 
     let cards = phase1(config, &volumes, allow_single_source)?;
-    let rig = phase2(config, &volumes, cards.bytes, without, no_gpx)?;
+    let rig = phase2(config, &volumes, cards.bytes, &cards.files, without, no_gpx)?;
 
     Ok(Preflight { cards, rig })
 }
@@ -567,6 +685,58 @@ mod tests {
                 "{case} was reported as the configured body"
             );
         }
+    }
+
+    fn at(text: &str) -> DateTime<Utc> {
+        text.parse().expect("an RFC 3339 instant")
+    }
+
+    /// Inclusive at both ends, and each way of falling outside named as itself.
+    #[test]
+    fn coverage_names_which_frame_falls_outside_the_tracks() {
+        let tracks = (at("2001-01-01T08:00:00Z"), at("2001-01-01T18:00:00Z"));
+        let cases = [
+            (
+                ("2001-01-01T08:00:00Z", "2001-01-01T18:00:00Z"),
+                "The first and last frames both fall within",
+            ),
+            (
+                ("2001-01-01T07:59:59Z", "2001-01-01T12:00:00Z"),
+                "The first frame falls outside",
+            ),
+            (
+                ("2001-01-01T12:00:00Z", "2001-01-01T18:00:01Z"),
+                "The last frame falls outside",
+            ),
+            (
+                ("2003-01-01T08:00:00Z", "2003-01-01T18:00:00Z"),
+                "Neither the first nor the last frame falls within",
+            ),
+        ];
+
+        for ((first, last), expected) in cases {
+            let line = compare_coverage((at(first), at(last)), tracks).to_string();
+            assert!(line.starts_with(expected), "{line}");
+        }
+    }
+
+    /// The stale-folder case MUST show both ranges, because the years between them are
+    /// what tells the operator the folder is wrong rather than the logger late.
+    #[test]
+    fn coverage_outside_the_tracks_prints_both_ranges() {
+        let line = compare_coverage(
+            (at("2003-01-01T08:00:00Z"), at("2003-01-01T18:00:00Z")),
+            (at("2001-01-01T08:00:00Z"), at("2001-01-01T18:00:00Z")),
+        )
+        .to_string();
+
+        assert!(
+            line.ends_with(
+                "\nFrames 2003-01-01T08:00:00Z to 2003-01-01T18:00:00Z; \
+                 tracks 2001-01-01T08:00:00Z to 2001-01-01T18:00:00Z"
+            ),
+            "{line}"
+        );
     }
 
     /// A frame with no camera tags is **not** a mismatch, and conflating them would send the

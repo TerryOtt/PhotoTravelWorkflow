@@ -475,9 +475,9 @@ the deal:
 - **GPS logging is an intention, not a promise — and the tool is built for the
   difference.** The ideal is a track behind every frame. The reality is an operator who
   is human, at altitude, chasing light, and who will sometimes forget to start the
-  logger. Tracks land in the configured GPX directory before the evening run (or are
-  pointed at with `--gpx`), but *whether a logger was running* varies within a single
-  day. All three of these are normal, and none is an error:
+  logger. Tracks land in the configured GPX directory, the trip's own folder, before the
+  evening run (or are pointed at with `--gpx`), but *whether a logger was running* varies
+  within a single day. All three of these are normal, and none is an error:
 
   | | What the tool does |
   |---|---|
@@ -489,6 +489,10 @@ the deal:
   flags it and moves on**: the verdict is untouched, the exit code is unchanged, and the
   raws land and verify regardless ([`DESIGN.md`](DESIGN.md) decision 14). A geotag is a
   nice-to-have earned from evidence; a photograph is not.
+
+  **Pre-flight's `Tracks` block says whether the tracks span the first and last frames.** A
+  first frame outside them is usually the logger started late. **Years between the two
+  ranges it prints mean `gpx_dir` points at the wrong trip**: fix it and re-run.
 
   **`--no-gpx` is not the flag for a partly-logged day.** It declares a night with *no
   tracks at all*, which pre-flight otherwise refuses because an empty GPX directory

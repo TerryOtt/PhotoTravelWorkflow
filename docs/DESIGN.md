@@ -2621,6 +2621,17 @@ The fatal is about *zero* tracks, nothing subtler. Tracks that exist but fail to
 a frame remain per-file outcomes — outside track, a count in the report body — and no
 flag is involved.
 
+**`gpx_dir` is one trip's folder, and pre-flight reads only its top level** (Terry,
+2026-12-02). Tracks are filed as `GPX\<year>\<trip>\`, so pointing `gpx_dir` at the new
+trip is a trip-hygiene step.
+
+**Pre-flight says whether the tracks reach tonight's frames**, added the same day, because a
+file count cannot: one stale track at the top of `gpx_dir` once passed as `Tracks 1`. Under
+`Tracks`, one INFO row says whether the first and last frames on the source card fall within
+the tracks' time span and, when either does not, prints both ranges. It never refuses and
+never touches the exit code, because a frame outside the span is often just a logger started
+late ([`CONOPS.md`](CONOPS.md)). **Years between the two ranges mean the wrong folder.**
+
 ### 27. Both cards must present the same listing before any byte moves
 
 Carried over from photoendofdaygo, this pipeline's predecessor, where it proved itself

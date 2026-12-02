@@ -33,6 +33,7 @@ default.*
 | **After the toolchain, before the dry run** | **A modernization review of the Rust code** (Step 2b) |
 | Any time before you leave | Lightroom XMP checks, if Classic had a major release |
 | **Only once the last trip is verified on the NAS**, before the dry run | **Reformat the three travel SSDs** in Windows (same file system and label), then update each `volume_guid` in the config. Pre-flight otherwise shows `! REFORMATTED — update the config's volume_guid` |
+| Any time before the dry run | **Point `gpx_dir` at the new trip's own GPX folder.** Pre-flight reads only its top level (decision 26) |
 | **Last, after everything above** | `offload --dry-run` against the real rig |
 
 The dry run is last on purpose and for the same reason throughout: it is the rehearsal, so

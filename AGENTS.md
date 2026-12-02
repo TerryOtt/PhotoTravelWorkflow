@@ -73,8 +73,8 @@ Monitor  pwsh -NoProfile -File scripts/follow-run.ps1 -LogPath <log>
 
 **Monitor runs its command through bash, which expands `$_` inside double quotes**, so an inline
 `pwsh -Command "... Where-Object { $_ -match ... }"` matches nothing and stays silent for the
-whole run. It did exactly that on a night of the last trip and on 2026-11-28, and only the rig watcher reported
-either run. The script was proven against a growing file under Monitor before it was trusted.
+whole run. It did exactly that on a night of the last trip and on 2026-11-28, and only the rig
+watcher reported either run. The script was proven against a growing file under Monitor before it was trusted.
 
 ### Surface every event to Terry, not just to yourself
 

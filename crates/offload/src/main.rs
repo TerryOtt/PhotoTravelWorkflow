@@ -1691,6 +1691,12 @@ fn report(plan: &preflight::Preflight) {
         count(rig.tracks.len()),
         plan_gpx_dir(rig)
     );
+    // INFO, no badge: a frame outside the tracks is often just a logger started late.
+    if let Some(coverage) = &rig.coverage {
+        for line in coverage.to_string().lines() {
+            println!("        {line}");
+        }
+    }
 }
 
 fn plan_gpx_dir(rig: &preflight::Rig) -> String {
