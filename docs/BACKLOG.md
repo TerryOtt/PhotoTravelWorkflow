@@ -253,12 +253,23 @@ was pointed at the new trip's own, still empty, folder (`T_pre12`).
 **Bugcheck during `T_pre06` — OPEN, 2026-12-02.** The laptop crashed with **0xD1,
 `DRIVER_IRQL_NOT_LESS_OR_EQUAL`** (a driver touched paged memory at raised IRQL) and rebooted. A
 minidump was saved. Afterwards the OWC's volume had **no file system**, while the SanDisk and WD
-were untouched NTFS, so the crash most likely came mid-format of the OWC. **The faulting driver
-is not yet named.** The suspects are what changed recently: the E5's 71.71 firmware, the
-Thunderbolt/USB4 stack, the OWC, and the Intel Wi-Fi 24.70.0.3 driver installed the same day,
-a common source of 0xD1. **The dry run MUST NOT be taken as rehearsing this rig until the driver
-is named**, because a crash at night is exactly what the dry run exists to rule out. Naming it
-needs the minidump, which is readable only elevated, and a debugger; none is installed.
+were untouched NTFS, so the crash most likely came mid-format of the OWC.
+
+**Analyzed with WinDbg 1.2611.4001.0, `!analyze -v`: the fault is in Windows' own `storport.sys`
+(10.0.26100.9974), `AV_storport!RaidpAdapterDpcRoutine`.** The stack is a storage unit's
+hierarchical reset escalating to an adapter bus reset (`RaidUnitHierarchicalReset` →
+`RaidAdapterResetBus`), and the crash is in the DPC that ran during it. **So a storage device
+stopped answering, and Windows' recovery from that is what crashed.** The Intel Wi-Fi driver is
+not on the stack and is cleared. A minidump does not carry storport's adapter table, so the device
+is not named directly. The evidence points at the OWC: NTFS remounted `K:` 96 and 76 seconds
+before the crash, which is the format at work, and the other storport miniport, `uaspstor`,
+serves only the untouched SanDisk and WD. No storage-reset event was logged first; the crash
+most likely cut the logging off.
+
+**Not established: why the OWC stopped answering.** A quick format TRIMs the whole volume, which
+the nightly run never does, so this may be specific to formatting. That is a hypothesis, not a
+finding. **The dry run MUST NOT be taken as rehearsing this rig until the OWC has formatted
+cleanly at least once.**
 
 **Firmware (`T_pre02`) — DONE 2026-12-02.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and
