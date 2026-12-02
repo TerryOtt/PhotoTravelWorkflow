@@ -255,6 +255,12 @@ reader. The tool works only through an Angelbird or RED reader.
 - **Windows keeps the old hardware ID until the card is plugged in again.** Right after the
   flash it still read AVX2.15. After a replug it read `..._AVX2.30`.
 
+**Checked 2026-12-02: no other camera card has published firmware.** The Angelbird card above
+is the only one. Sabrent's downloads search finds its SSD tool and nothing for the Rocket CFX
+(`CF-XTBT`). Lexar's downloads page lists one memory-card tool, for CFast. Angelbird's tool
+covers CFexpress and SSD2GO, not its SD cards. SanDisk's firmware page covers portable SSDs
+only. Re-check each trip, since a vendor can start publishing.
+
 **One trap that will send you hunting the wrong thing: an enclosure that has fallen back to
 USB does not enumerate as a router at all.** It has no firmware property to read and simply
 appears absent from that list — so confirm `BusType` reads **NVMe** before concluding

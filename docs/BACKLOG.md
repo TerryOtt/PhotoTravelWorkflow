@@ -269,6 +269,7 @@ was flashed to AVX2.30 on 2026-12-02 and passed its test frame in the R5.
 | ProGrade PG04 CFexpress reader (Thunderbolt 3) | 20.0 | **Current by definition**: discontinued, and ProGrade publishes no firmware for it |
 | SD reader (Genesys Logic, USB `05E3:0764`) | 3000 | No vendor updater exists for a generic reader |
 | Angelbird AV PRO CFexpress SE card | **AVX2.30**, flashed 2026-12-02 from AVX2.15 | **Current.** Flashed with Angelbird's tool v1.8.0 through their Performance reader, connected directly to the laptop on NVMe rather than through the E5 (`TRIP-HYGIENE.md`). The hardware ID reads AVX2.30 after a replug. **Test frame passed**: the R5 formatted the card and wrote a RAW frame that reads back whole, from the configured body |
+| The other camera cards: Sabrent Rocket CFX and Lexar CFexpress B; Angelbird AV Pro SD, Lexar Silver Pro (512 and 256 GB) and SanDisk SDXC | not read | **No firmware published**, checked 2026-12-02 on each vendor's own downloads page (`TRIP-HYGIENE.md`) |
 | The backup readers | not checked | — |
 | Canon R5 | 2.2.1 | **Current**, per Canon USA's R5 support page | The Wi-Fi and Bluetooth drivers DCU offered are a separate pass, after
 the BIOS has settled.
