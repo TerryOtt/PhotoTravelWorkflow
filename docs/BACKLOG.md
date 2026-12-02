@@ -247,8 +247,8 @@ on the next launch. **The dates are deliberately not recorded here**, because th
 public and a departure date says when a house is empty.
 
 Do this at home, following the `T_pre` cards on the PTW Process board, in the order
-`TRIP-HYGIENE.md` gives. The four-SSD config is already restored. Still carried over: set
-`gpx_dir` to the new trip's folder.
+`TRIP-HYGIENE.md` gives. The four-SSD config is already restored, and on 2026-12-02 `gpx_dir`
+was pointed at the new trip's own, still empty, folder (`T_pre12`).
 
 **Firmware (`T_pre02`) — DONE 2026-12-02.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and
