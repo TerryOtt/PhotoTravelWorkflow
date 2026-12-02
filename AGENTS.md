@@ -258,7 +258,7 @@ and doc work, in Terry's standard seven lanes.
   a card MUST NOT be the only place a finding lives.
 - **The Bot creates cards in Backlog** and MAY move them to Ready For Work or In Progress, which
   was granted on 2026-11-28 because a card the Bot cannot move out of Backlog never reaches his
-  view. **Only Terry moves Ready For Review → Completed.**
+  view. **Only Terry moves a card into Completed**; any other move falls under the rule below.
 
 **`PTW Process`** (`cb0dc40a-e0be-42a8-a2f9-6f4781f5f3ac`, watcher name `ptwprocess`) tracks the
 kit and the routines, left to right in trip order: *Pre-trip: to do / done*, *Home location*,
@@ -267,10 +267,15 @@ kit and the routines, left to right in trip order: *Pre-trip: to do / done*, *Ho
 
 - **One card per item of gear and per bag.** Its description gives both its home and its travel
   location, which are private and MUST NOT be copied into this public repository.
-- **Only Terry moves a card, because a move is the physical act.** Home → Travel means *packed*,
-  Travel → Home means *unpacked*, and to do → done means *done*. **The Bot MAY only create and
-  edit cards, and reset done → to do** for the next day. A card in Travel after a trip means
-  something is still in a bag, or still in a hotel.
+- **A move records a fact.** Home → Travel means *packed*, Travel → Home means *unpacked*, and
+  to do → done means *done*. A card in Travel after a trip means something is still in a bag, or
+  still in a hotel.
+- **The Bot MAY move any card assigned to it, on both boards, except into a completed lane**
+  (*Retired* here, *Completed* on PTW Dev). Terry, 2026-12-02: *"the only move you cannot do is
+  moving cards completed."* Every card on both boards is assigned to the Bot. **The Bot MUST move
+  a card only once the fact it records is true**: a step done and verified, or Terry saying a
+  bag is packed. A discussion is not a fact. On 2026-12-02 localswim still refused the Bot's
+  move to *Pre-trip: done* with HTTP 403, so the board's policy has to grant each move first.
 - **localswim requires a path from every lane to the completed lane**, so *Retired* is that
   lane: gear leaving the kit, or a routine step dropped.
 - **One board for every trip, renamed and reset at the start of each trip's planning** (Terry,
