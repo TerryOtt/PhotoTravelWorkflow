@@ -255,8 +255,8 @@ was pointed at the new trip's own, still empty, folder (`T_pre12`).
 last-trip frame), four destinations verified distinct, the body as configured. With `gpx_dir` on
 the new trip's empty folder it refused, as designed. With `--gpx` on the last trip's tracks, the
 coverage row correctly flagged the test frame as outside them. **Not `T_pre08`**, which follows
-`T_pre07`. The cards MUST be formatted in the R5 before the trip, since both still hold the two
-planted frames.
+`T_pre07`. Terry then formatted both cards in the R5 the same day, which cleared the planted
+frames.
 
 **Bugcheck during `T_pre06` — CLOSED 2026-12-02, cause unproven.** Reopen it if storport
 crashes again. The laptop crashed with **0xD1,
