@@ -253,12 +253,12 @@ Do this at home, following the `T_pre` cards on the PTW Process board, in the or
 **Firmware (`T_pre02`) — IN PROGRESS.** Laptop BIOS 1.34.0 → 1.35.0, done and verified
 2026-11-28 (security-only, DSA-2026-373; recorded in `TRIP-HYGIENE.md`). BitLocker is back on and
 the 2023 Secure Boot certificate is in the firmware database. The rig enumerates on 1.35.0, with the
-OWC on PCIe. **Every device is checked; three things remain:** the desk monitor through the E5,
-the CFexpress card flash (its reader has arrived), and the backup readers.
+OWC on PCIe. **Every device is checked; two things remain:** the CFexpress card flash (its reader has
+arrived), and the backup readers.
 
 | Device | Installed | Current, per vendor |
 |---|---|---|
-| CalDigit Element 5, Thunderbolt | **71.71**, flashed 2026-11-28 from 64.1 | **Current.** Survives a cold power cycle, and the whole rig enumerates through it. Not yet verified: the desk monitor |
+| CalDigit Element 5, Thunderbolt | **71.71**, flashed 2026-11-28 from 64.1 | **Current.** Survives a cold power cycle, and the whole rig enumerates through it. The desk monitor works through it with no flicker, which is the fault 71.71 fixes |
 | CalDigit Element 5, USB PD | not readable from Windows | 3808 (2025-08-19) |
 | OWC Express 1M2 | 42.29 | no firmware exists (OWC) |
 | WD_BLACK SN850X, in the OWC | 624361WD | **Current**, per SanDisk Dashboard 5.3.2.4, which sees the drive through the enclosure. Health 100 %, Gen4 ×4 link |
@@ -1426,7 +1426,12 @@ rules exist to prevent.
 > the source card sufficient, and `DESIGN.md`'s sample report, whose lines have not all been
 > matched to print sites. **Ask before acting on any of it.**
 
-## Build decision 34: the body check — OPEN, TERRY'S MOVE (code complete)
+## Build decision 34: the body check — CLOSED 2026-12-02
+
+**Closed on evidence from the last trip, which this heading missed.** The `body` key went into the
+config, and the row printed `as configured` in both the trip's dry run and its first offload (see
+*Last trip: the config described a rig that was not there*). That was the on-screen check the
+item below was waiting for.
 
 > **Built in 13 minutes of the two-hour window.** Optional `body` in the config,
 > `preflight::check_body` on the first frame, a `Body` row in pre-flight's card block, INFO in
