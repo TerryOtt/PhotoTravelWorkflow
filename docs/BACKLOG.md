@@ -267,12 +267,15 @@ nothing. In order:
 1. Terry's OK, then the formats **one at a time**, as exFAT with the same labels.
 2. Claude reads each one back: exFAT, the right label, empty, and its volume GUID against
    `config.json`. A changed GUID is a one-line config edit per drive.
-3. `eject-one` against each SSD. The dry run ejects nothing, and exFAT has never been ejected
-   as an SSD here.
-4. **Proposed, Terry's call:** one real write to each exFAT SSD before departure, through
-   `offload`'s own write-through and read-back. Otherwise the first write is the trip's first
-   night. It needs frames planted on both cards again, and a run also writes to the laptop's
-   archive.
+3. **A real write before departure, decided by Terry 2026-12-06**, so the first write to an
+   exFAT SSD is not the trip's first night. `T_pre07`'s verify frame is the test frame: Terry
+   shoots it with both cards in the R5, so the camera writes the pair. Then a real
+   `offload --no-gpx` from a clean release build, committed and pushed first. It writes,
+   verifies and ejects all four destinations, which also covers eject, since the dry run ejects
+   nothing.
+4. Terry clears the test frame afterwards, because the tool only adds files: the day folder on
+   the laptop's archive, so Lightroom never imports it, and on the SSDs, by deleting it or by
+   quick-formatting again. Then he formats both cards in the R5.
 5. Then `T_pre08`, the dry run, as before.
 
 **Bugcheck during `T_pre06` — CLOSED 2026-12-02, cause unproven.** Reopen it if storport
