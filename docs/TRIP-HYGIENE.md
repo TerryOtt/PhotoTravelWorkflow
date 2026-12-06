@@ -32,7 +32,7 @@ default.*
 | Any time before you leave | Dependencies, toolchain, MSVC Build Tools, workflow action pins |
 | **After the toolchain, before the dry run** | **A modernization review of the Rust code** (Step 2b) |
 | Any time before you leave | Lightroom XMP checks, if Classic had a major release |
-| **Only once the last trip is verified on the NAS**, before the dry run | **Quick-format the three travel SSDs** in Windows, **one at a time** (same file system and label). A quick format keeps each volume GUID, so the config needs no edit. Formatting several at once preceded a storport bugcheck on 2026-12-02 (`BACKLOG.md`) |
+| **Only once the last trip is verified on the NAS**, before the dry run | **Quick-format the three travel SSDs** in Windows, **one at a time**, as **exFAT** (decision 35) with the same label. A quick format that keeps the file system keeps each volume GUID, so the config needs no edit. Formatting several at once preceded a storport bugcheck on 2026-12-02 (`BACKLOG.md`) |
 | Any time before the dry run | **Point `gpx_dir` at the new trip's own GPX folder.** Pre-flight reads only its top level (decision 26) |
 | **Last, after everything above** | `offload --dry-run` against the real rig |
 

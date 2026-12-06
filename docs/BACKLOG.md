@@ -258,6 +258,23 @@ coverage row correctly flagged the test frame as outside them. **Not `T_pre08`**
 `T_pre07`. Terry then formatted both cards in the R5 the same day, which cleared the planted
 frames.
 
+**Reformat the travel SSDs as exFAT (`T_pre06` again) — OPEN, TERRY'S MOVE.** Terry decided on
+2026-12-06 that the three travel SSDs become exFAT, so an iPad can offload to them (`DESIGN.md`
+decision 35). All three are still NTFS, so `T_pre06` is back in *Pre-trip: to do*. Nothing has
+written to them since the 2026-12-02 format, which read each one back empty; the dry run writes
+nothing. In order:
+
+1. Terry's OK, then the formats **one at a time**, as exFAT with the same labels.
+2. Claude reads each one back: exFAT, the right label, empty, and its volume GUID against
+   `config.json`. A changed GUID is a one-line config edit per drive.
+3. `eject-one` against each SSD. The dry run ejects nothing, and exFAT has never been ejected
+   as an SSD here.
+4. **Proposed, Terry's call:** one real write to each exFAT SSD before departure, through
+   `offload`'s own write-through and read-back. Otherwise the first write is the trip's first
+   night. It needs frames planted on both cards again, and a run also writes to the laptop's
+   archive.
+5. Then `T_pre08`, the dry run, as before.
+
 **Bugcheck during `T_pre06` — CLOSED 2026-12-02, cause unproven.** Reopen it if storport
 crashes again. The laptop crashed with **0xD1,
 `DRIVER_IRQL_NOT_LESS_OR_EQUAL`** (a driver touched paged memory at raised IRQL) and rebooted. A

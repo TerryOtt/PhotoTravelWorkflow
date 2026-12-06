@@ -609,6 +609,7 @@ GUID changed, that disk was repartitioned and you want to hear about it loudly.
 > quick-formatted in place and came back with the GUIDs the config already held. The GUID belongs
 > to the partition, and a format rewrites only the file system inside it. This document used to
 > say a reformat changes it. What does change it is a new partition, which is not measured here.
+> Nor is a format that changes the file system, which decision 35 calls for.
 
 Serials also make the distinct-device assertion exact, where four volume GUIDs could be
 four partitions on two disks.
@@ -3562,6 +3563,41 @@ deliberate edit is exactly the friction that decision wants. Same posture as dec
 
 Recorded 2026-08-05, from the operator, who asked whether recording the body would catch a
 contract violation *by him*.
+
+### 35. The travel SSDs are exFAT, so an iPad can write to them
+
+> **⚠ Decided, not done.** As of 2026-12-06 all three are still NTFS. `BACKLOG.md` tracks the
+> reformat and the checks that follow it.
+
+**Decided by Terry, 2026-12-06.** The three travel SSDs move from NTFS to exFAT, so an iPad can
+offload to them when the laptop cannot. iPadOS writes exFAT and does not write NTFS. That
+workflow and the iPad's role belong to
+[MobileFlow](https://github.com/TerryOtt/MobileFlow). The laptop's internal destination stays
+NTFS.
+
+**No code changes.** `offload` reads a volume's file-system name and never branches on it.
+Write-through writes, unbuffered read-back and the eject sequence already run on exFAT every
+night, against the camera cards.
+
+**What it costs: exFAT has no journal.** After a yank mid-write, NTFS replays its journal, but
+exFAT needs a disk check. Decision 2's read-back still proves every frame before `LANDED`, so
+what is at risk is the volume's own metadata, not a verified frame. Two things change weight:
+
+- **The flush on eject's first attempt becomes the guarantee** rather than belt-and-braces
+  (decision 22, `Prepare::FirstAttemptOnly`). `RUNS.md`'s filesystem check argued from the
+  archives being NTFS, and they no longer are.
+- **The yellow badge on an SSD that was not ejected now protects a volume that cannot replay a
+  journal.** *The badge column* above quotes Terry relying on NTFS surviving a yank. That no
+  longer holds for these three drives.
+
+**Unmeasured, and each MUST be checked after the reformat rather than assumed:**
+
+| | Why it is open | The check |
+|---|---|---|
+| Volume GUID | A quick format kept it (decision 6), but that format kept the file system | Read each GUID back against `config.json`. If one changed, pre-flight prints `REFORMATTED` and the config takes one edit per drive |
+| Eject | exFAT is the driver that vetoed a remounted volume (`RUNS.md`). `FirstAttemptOnly` cured that on the cards and has never run on an exFAT SSD | `eject-one` against each SSD, because the dry run ejects nothing |
+| Writes | The dry run writes nothing, so the first write to an exFAT SSD would otherwise happen on the trip's first night | `BACKLOG.md` |
+| Speed | Decision 15's thread measurements were taken on NTFS directories | The first real run. Both metrics are thresholds with wide margins, so this is recorded, not gated |
 
 ## Considered and rejected
 
