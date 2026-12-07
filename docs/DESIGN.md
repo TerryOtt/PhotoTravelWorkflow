@@ -609,7 +609,7 @@ GUID changed, that disk was repartitioned and you want to hear about it loudly.
 > quick-formatted in place and came back with the GUIDs the config already held. The GUID belongs
 > to the partition, and a format rewrites only the file system inside it. This document used to
 > say a reformat changes it. What does change it is a new partition, which is not measured here.
-> Nor is a format that changes the file system, which decision 35 calls for.
+> A format that changes the file system kept it too, on the WD, NTFS to exFAT, 2026-12-07.
 
 Serials also make the distinct-device assertion exact, where four volume GUIDs could be
 four partitions on two disks.
@@ -3566,8 +3566,8 @@ contract violation *by him*.
 
 ### 35. The travel SSDs are exFAT, so an iPad can write to them
 
-> **⚠ Decided, not done.** As of 2026-12-06 all three are still NTFS. `BACKLOG.md` tracks the
-> reformat and the checks that follow it.
+> **⚠ Formatted, not yet proven.** Terry reformatted all three on 2026-12-07. `BACKLOG.md`
+> tracks the checks below.
 
 **Decided by Terry, 2026-12-06.** The three travel SSDs move from NTFS to exFAT, so an iPad can
 offload to them when the laptop cannot. iPadOS writes exFAT and does not write NTFS. That
@@ -3594,7 +3594,7 @@ what is at risk is the volume's own metadata, not a verified frame. Two things c
 
 | | Why it is open | The check |
 |---|---|---|
-| Volume GUID | A quick format kept it (decision 6), but that format kept the file system | Read each GUID back against `config.json`. If one changed, pre-flight prints `REFORMATTED` and the config takes one edit per drive |
+| Volume GUID | A quick format kept it (decision 6), but that format kept the file system. **The WD kept its GUID through the change to exFAT (2026-12-07)**; OWC and SanDisk are unread | Read each GUID back against `config.json`. If one changed, pre-flight prints `REFORMATTED` and the config takes one edit per drive |
 | Eject | exFAT is the driver that vetoed a remounted volume (`RUNS.md`). `FirstAttemptOnly` cured that on the cards and has never run on an exFAT SSD | `eject-one` against each SSD, because the dry run ejects nothing |
 | Writes | The dry run writes nothing, so the first write to an exFAT SSD would otherwise happen on the trip's first night | `BACKLOG.md` |
 | Speed | Decision 15's thread measurements were taken on NTFS directories | The first real run. Both metrics are thresholds with wide margins, so this is recorded, not gated |

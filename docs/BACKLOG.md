@@ -258,15 +258,18 @@ coverage row correctly flagged the test frame as outside them. **Not `T_pre08`**
 `T_pre07`. Terry then formatted both cards in the R5 the same day, which cleared the planted
 frames.
 
-**Reformat the travel SSDs as exFAT (`T_pre06` again) — OPEN, TERRY'S MOVE.** Terry decided on
+**Reformat the travel SSDs as exFAT (`T_pre06` again) — IN PROGRESS.** Terry decided on
 2026-12-06 that the three travel SSDs become exFAT, so an iPad can offload to them (`DESIGN.md`
-decision 35). All three are still NTFS, so `T_pre06` is back in *Pre-trip: to do*. Nothing has
-written to them since the 2026-12-02 format, which read each one back empty; the dry run writes
-nothing. In order:
+decision 35). `T_pre06` is back in *Pre-trip: to do* until all three are read back. In order:
 
-1. Terry's OK, then the formats **one at a time**, as exFAT with the same labels.
-2. Claude reads each one back: exFAT, the right label, empty, and its volume GUID against
-   `config.json`. A changed GUID is a one-line config edit per drive.
+1. **Done 2026-12-07, by Terry**, per MobileFlow's architect: each drive attached alone and
+   quick-formatted in Explorer, at the default 1 MiB allocation unit, then a read-only `chkdsk`
+   with no problems found. exFAT labels hold 11 characters, so the old ones could not be kept:
+   they are now `OWC`, `SanDisk` and `MyPassport`. Nothing reads the Windows label;
+   `config.json`'s labels are its own.
+2. Claude reads each one back: exFAT, empty, and its volume GUID against `config.json`.
+   **WD, 2026-12-07: exFAT, 1 MiB units, only `System Volume Information`, and the same volume
+   GUID as before, so a change of file system kept it too.** OWC and SanDisk are still to read.
 3. **A real write before departure, decided by Terry 2026-12-06**, so the first write to an
    exFAT SSD is not the trip's first night. `T_pre07`'s verify frame is the test frame: Terry
    shoots it with both cards in the R5, so the camera writes the pair. Then a real
