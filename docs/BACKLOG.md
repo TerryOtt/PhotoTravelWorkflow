@@ -269,7 +269,10 @@ decision 35). `T_pre06` is back in *Pre-trip: to do* until all three are read ba
    `config.json`'s labels are its own.
 2. Claude reads each one back: exFAT, empty, and its volume GUID against `config.json`.
    **WD, 2026-12-07: exFAT, 1 MiB units, only `System Volume Information`, and the same volume
-   GUID as before, so a change of file system kept it too.** OWC and SanDisk are still to read.
+   GUID as before, so a change of file system kept it too.**
+   **OWC, 2026-12-10: exFAT, 1 MiB units, the same volume GUID, on NVMe.** Besides `System Volume
+   Information` it holds `.Spotlight-V100` and `.Trashes`, the hidden folders an Apple device adds.
+   SanDisk is still to read.
 3. **A real write before departure, decided by Terry 2026-12-06**, so the first write to an
    exFAT SSD is not the trip's first night. `T_pre07`'s verify frame is the test frame: Terry
    shoots it with both cards in the R5, so the camera writes the pair. Then a real
