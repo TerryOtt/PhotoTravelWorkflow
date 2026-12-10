@@ -260,7 +260,7 @@ frames.
 
 **Reformat the travel SSDs as exFAT (`T_pre06` again) — IN PROGRESS.** Terry decided on
 2026-12-06 that the three travel SSDs become exFAT, so an iPad can offload to them (`DESIGN.md`
-decision 35). `T_pre06` is back in *Pre-trip: to do* until all three are read back. In order:
+decision 35). Steps 1 and 2 are done, and the real write is next. In order:
 
 1. **Done 2026-12-07, by Terry**, per MobileFlow's architect: each drive attached alone and
    quick-formatted in Explorer, at the default 1 MiB allocation unit, then a read-only `chkdsk`
@@ -272,7 +272,8 @@ decision 35). `T_pre06` is back in *Pre-trip: to do* until all three are read ba
    GUID as before, so a change of file system kept it too.**
    **OWC, 2026-12-10: exFAT, 1 MiB units, the same volume GUID, on NVMe.** Besides `System Volume
    Information` it holds `.Spotlight-V100` and `.Trashes`, the hidden folders an Apple device adds.
-   SanDisk is still to read.
+   **SanDisk, 2026-12-10: exFAT, 1 MiB units, the same volume GUID, with the same hidden
+   folders. All three are read back, so `T_pre06` is done.**
 3. **A real write before departure, decided by Terry 2026-12-06**, so the first write to an
    exFAT SSD is not the trip's first night. `T_pre07`'s verify frame is the test frame: Terry
    shoots it with both cards in the R5, so the camera writes the pair. Then a real
