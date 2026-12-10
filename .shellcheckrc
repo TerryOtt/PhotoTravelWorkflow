@@ -34,8 +34,8 @@
 # documented, and they are off by default because not every script wants them.
 #
 # **The residual risk is named rather than waved away**: a future ShellCheck MAY add an
-# optional check that fires here, and the linter freshness hook will offer that upgrade within
-# a day. The surface is ONE file, so the cost is a two-minute fix or one more documented
+# optional check that fires here, and trip hygiene takes each upgrade before a trip. The
+# surface is ONE file, so the cost is a two-minute fix or one more documented
 # `disable` line with its reason. That is a trade worth taking for one file and would not be
 # for a whole Rust workspace, which is why the two configs land differently.
 enable=all

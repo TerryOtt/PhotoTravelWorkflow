@@ -570,6 +570,7 @@ python -m pip list --outdated | Select-String -Pattern '^(ruff|pyright)\s'   # n
 shellcheck 0.11.0, actionlint 1.7.12, all current. The build chain on the same day: Rust
 1.100.1, rustup 1.29.3, MSVC Build Tools 18.12.12412.261 (toolset 14.52.37025), and
 cargo-outdated 0.20.0. **Re-checked 2026-12-02: every one of those still current.**
+**shellcheck 0.12.0 taken 2026-12-10**, and it reports nothing on the hook under `enable=all`.
 
 > **Two traps from that update, both specific to this machine.**
 >
