@@ -282,6 +282,9 @@ offset `+00:00`, and the body serial is the configured one. In order:
    `offload --no-gpx` from a clean release build, committed and pushed first. It writes,
    verifies and ejects all four destinations, which also covers eject, since the dry run ejects
    nothing.
+   **Done 2026-12-10, from a clean build of `021b58f`: LANDED, all four destinations written and
+   verified, the cards matched, and all three SSDs and both cards ejected on the first attempt.
+   Exit 2, as `--no-gpx` always gives.**
 4. Terry clears the test frame afterwards, because the tool only adds files: the day folder on
    the laptop's archive, so Lightroom never imports it, and on the SSDs, by deleting it or by
    quick-formatting again. Then he formats both cards in the R5.
