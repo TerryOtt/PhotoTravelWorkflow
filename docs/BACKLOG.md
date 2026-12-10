@@ -436,9 +436,10 @@ not clean-built. Hardware facts:
   placeholders. `offload` does not verify these copies; a file count is their only check, and
   both counts matched.
 
-**Closed 2026-11-28:** `config.four-ssd.json` was restored at home with its `C:\Travel` paths
-corrected to `D:\Travel` and the `body` key added; the trip's config is saved as
-`config.trip-three-disk.json`. The home run that verified eject used it. Every post-trip card for
+**Closed 2026-11-28:** `config.four-ssd.json` was restored at home as `config.json`, with its
+`C:\Travel` paths corrected to `D:\Travel` and the `body` key added; the trip's config is saved as
+`config.trip-three-disk.json`. The home run that verified eject used it. The copy kept the stale
+paths, and was moved to the Recycle Bin on 2026-12-10 on Terry's word. Every post-trip card for
 this trip is done on the PTW Process board: the NAS copies were hash-verified, the offsite jobs
 started, and the trip is imported into Lightroom.
 
