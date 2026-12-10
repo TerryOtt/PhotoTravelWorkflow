@@ -289,6 +289,12 @@ offset `+00:00`, and the body serial is the configured one. In order:
    the laptop's archive, so Lightroom never imports it, and on the SSDs, by deleting it or by
    quick-formatting again. Then he formats both cards in the R5.
 5. Then `T_pre08`, the dry run, as before.
+   **Passed 2026-12-10, exit 0,** run before the card format so the cards still held the test
+   frame: the full rig, four destinations verified distinct, the body as configured, and the
+   expected output name. Without `--gpx` it refused on the new trip's empty folder, as designed;
+   with the last trip's tracks, the coverage row flagged the frame as outside them. The test
+   folder was already cleared from the laptop and all three SSDs. **Left of step 4: format both
+   cards in the R5.**
 
 **Bugcheck during `T_pre06` — CLOSED 2026-12-02, cause unproven.** Reopen it if storport
 crashes again. The laptop crashed with **0xD1,
