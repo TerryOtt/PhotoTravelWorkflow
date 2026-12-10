@@ -260,7 +260,9 @@ frames.
 
 **Reformat the travel SSDs as exFAT (`T_pre06` again) — IN PROGRESS.** Terry decided on
 2026-12-06 that the three travel SSDs become exFAT, so an iPad can offload to them (`DESIGN.md`
-decision 35). Steps 1 and 2 are done, and the real write is next. In order:
+decision 35). Steps 1 and 2 are done, and the real write is next. **`T_pre07` passed on
+2026-12-10:** the test frame shows time.is/UTC on screen, its EXIF matches that to the second with
+offset `+00:00`, and the body serial is the configured one. In order:
 
 1. **Done 2026-12-07, by Terry**, per MobileFlow's architect: each drive attached alone and
    quick-formatted in Explorer, at the default 1 MiB allocation unit, then a read-only `chkdsk`
