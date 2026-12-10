@@ -258,9 +258,9 @@ coverage row correctly flagged the test frame as outside them. **Not `T_pre08`**
 `T_pre07`. Terry then formatted both cards in the R5 the same day, which cleared the planted
 frames.
 
-**Reformat the travel SSDs as exFAT (`T_pre06` again) — IN PROGRESS.** Terry decided on
+**Reformat the travel SSDs as exFAT (`T_pre06` again) — DONE 2026-12-10.** Terry decided on
 2026-12-06 that the three travel SSDs become exFAT, so an iPad can offload to them (`DESIGN.md`
-decision 35). Steps 1 and 2 are done, and the real write is next. **`T_pre07` passed on
+decision 35). All five steps are done. **`T_pre07` passed on
 2026-12-10:** the test frame shows time.is/UTC on screen, its EXIF matches that to the second with
 offset `+00:00`, and the body serial is the configured one. In order:
 
@@ -293,8 +293,8 @@ offset `+00:00`, and the body serial is the configured one. In order:
    frame: the full rig, four destinations verified distinct, the body as configured, and the
    expected output name. Without `--gpx` it refused on the new trip's empty folder, as designed;
    with the last trip's tracks, the coverage row flagged the frame as outside them. The test
-   folder was already cleared from the laptop and all three SSDs. **Left of step 4: format both
-   cards in the R5.**
+   folder was already cleared from the laptop and all three SSDs. **Terry then formatted both
+   cards in the R5, which finishes step 4. Left before departure: packing (`T_pre10`, `T_pre11`).**
 
 **Bugcheck during `T_pre06` — CLOSED 2026-12-02, cause unproven.** Reopen it if storport
 crashes again. The laptop crashed with **0xD1,
