@@ -361,6 +361,10 @@ AX211 Wi-Fi 24.70.0.3 and Intel Bluetooth 24.70.0.4. An elevated `dcu-cli /scan`
 current, at the versions `TRIP-HYGIENE.md` lists. `cargo update` moved 56 locked packages within
 their declared ranges (commit `bf55a7c`).
 
+**2026-12-10: shellcheck 0.12.0 is available, and 0.11.0 is installed.** Found while fixing
+`TRIP-HYGIENE.md`'s shellcheck check, which ran `winget upgrade` and so would have installed it.
+The check is now `winget list ... --upgrade-available`. Taking 0.12.0 is Terry's call.
+
 **`windows` 0.62 → 0.101, merged after an eject test.** windows-rs 101 shipped 2026-11-30 and broke
 one field, on a path the run does not call. The release build and every test pass on it. Compiling
 unchanged did not show the run's eject code works, and the dry run ejects nothing, so

@@ -584,10 +584,11 @@ cargo-outdated 0.20.0. **Re-checked 2026-12-02: every one of those still current
 >   Click **Update** in the installer instead, and approve UAC.
 
 ```powershell
-winget upgrade --id koalaman.shellcheck --exact    # "No available upgrade found" = current
+winget list --id koalaman.shellcheck --exact --upgrade-available   # a row = an upgrade exists
 ```
 
 ```
+winget upgrade --id koalaman.shellcheck --exact
 python -m pip install --upgrade ruff pyright
 Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force
 ```
